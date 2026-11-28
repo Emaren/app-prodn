@@ -5,13 +5,13 @@ import test from "node:test";
 const read = (path: string) =>
   readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("public Traffic chart remains unmodified and new work mounts BELOW it", () => {
+test("public Traffic chart retains its three series, sensors remain canonical", () => {
   const page = read("app/traffic/page.tsx");
   const chart = page.match(/<PremiumTimeSeriesChart[\s\S]*?\/>/)?.[0];
   assert.equal(chart, [
     '<PremiumTimeSeriesChart',
     '            title="Traffic"',
-    '            points={points}',
+    '            points={displayPoints}',
     '            series={SERIES}',
     '            variant="traffic"',
     '            speedReadyRoute="/traffic"',

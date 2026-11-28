@@ -98,11 +98,12 @@ test("source fetch is exactly GET-only 3331 observational rail, requires same ca
   }
 });
 
-test("public page renders only the canonical Traffic chart", () => {
+test("public page renders one original Traffic chart with explicit reconstruction", () => {
   const page=readFileSync("app/traffic/page.tsx","utf8");
   assert.match(page,/loadPublicTraffic\(\)/);
   assert.match(page,/Canonical Traffic series/);
-  assert.match(page,/Incomplete and unverified days/);
+  assert.match(page,/RECONSTRUCTED — NOT CERTIFIED/);
+  assert.match(page,/points=\{displayPoints\}/);
   assert.match(page,/points=\{points\}/);
   assert.match(page,/series=\{SERIES\}/);
   assert.doesNotMatch(page,/RecentObservedActivity|ObservedDailyTraffic|ProvisionalDailyTraffic/);
