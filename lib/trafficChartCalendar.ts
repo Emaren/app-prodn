@@ -3,6 +3,7 @@
 const DAY_MS = 86_400_000;
 
 export type TrafficChartPoint = {
+  provenance?: "published" | "reconstructed";
   metricVersion?: "v3-utc-day-slice";
   date: string;
   values: Record<string, number | null>;
@@ -71,8 +72,8 @@ export function trafficNearestCalendarIndex(
   return winner;
 }
 
-// Split the SVG path whenever any UTC day was never certified, values are
-// invalid, duplicate, or dates arrive in the wrong order.
+// Split only for missing UTC days, invalid values, nonconsecutive dates or
+// changed metric definitions. Provenance remains metadata, not a geometric gap.
 export function trafficCertifiedRuns(
   points: readonly TrafficChartPoint[],
   seriesKey: string,
