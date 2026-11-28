@@ -24,7 +24,7 @@ class PublicFactoryTests(unittest.TestCase):
         self.assertEqual(p["actual_templates"],166)
         # Count every real handler, including the two new restricted Clan Hall
         # APIs; neither becomes a public 88-route acceptance claim.
-        self.assertEqual(p["actual_handlers"],295)
+        self.assertEqual(p["actual_handlers"],296)
         self.assertTrue(all(x["category"] in ("public_index_static","public_alias_redirect") for x in p["routes"]))
         self.assertTrue(all(x["source_closure_complete"] is False for x in p["routes"]))
         self.assertFalse(p["production_certified"])
