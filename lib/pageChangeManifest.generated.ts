@@ -95,7 +95,7 @@ export const PAGE_CHANGE_MANIFEST = [
   {
     href: "/traffic",
     label: "Traffic Observatory",
-    version: "src-fc84e8e86ffbc42fdabc",
+    version: "src-82a83e7616b0919bf15a",
   },
   {
     href: "/kingdom-forge",
