@@ -96,32 +96,18 @@ export default async function TrafficPage() {
       <div className="relative mx-auto max-w-[1900px] px-3 py-5 sm:px-5 lg:px-8">
         <section aria-label="Canonical Traffic series" className="mt-0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-2 text-[11px] tracking-wide text-slate-400">
-          <span>LAST PUBLISHED UTC DAY: {lastPublishedDay ?? "UNAVAILABLE"} (CERTIFIED) · GRAPH THROUGH: {lastDisplayedDay ?? "UNAVAILABLE"}</span>
-          <span aria-label="Original archive calculation timestamp">
-            ARCHIVE SNAPSHOT CALCULATED: {archiveCalculatedAt
-              ? <time dateTime={archiveCalculatedAt}>{archiveCalculatedAt.slice(0, 19).replace("T", " ")} UTC</time>
-              : "UNAVAILABLE"}
-          </span>
-          <span className={overdue ? "font-semibold text-amber-300" : "text-slate-500"}>
-            {overdue ? "CERTIFICATION DELAYED — RECONSTRUCTION LABELLED BELOW" : "COMPLETED DAILY BUCKETS ONLY"}
-          </span>
+          <span>THROUGH {lastDisplayedDay ?? "UNAVAILABLE"} UTC · COMPLETED DAYS</span>
+          <details className="max-w-xl">
+            <summary className="cursor-pointer text-slate-300">Data provenance{reconstructed.length ? " · provisional history" : ""}</summary>
+            <div className="mt-2 space-y-1 leading-relaxed">
+              <p>Certified through {lastPublishedDay ?? "unavailable"}. {overdue ? "Certification is pending for subsequent days." : ""}</p>
+              {reconstructed.length ? <p>{reconstructed.length} reconstructed, not independently certified days: {reconstructed[0].date} – {reconstructed.at(-1)?.date}. Native aggregate export {RECONSTRUCTED_AS_OF}. Certified replacements take precedence.</p> : null}
+              <p>Incomplete or unsupported days remain absent. Archive calculated: {archiveCalculatedAt ?? "unavailable"}.</p>
+            </div>
+          </details>
         </div>
-          <div className="mb-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.035] px-4 py-3 text-xs leading-relaxed text-slate-300">
-            <span className="font-mono font-semibold uppercase tracking-[0.16em] text-amber-200">
-              Traffic · completed UTC days only · {lastDisplayedDay ?? "Not available"}
-            </span>
-            <p className="mt-1">
-              This is the original Total Traffic, Potential Humans and Confirmed Humans graph.
-              Published history is unchanged. Reconstructed points use the original session-count model,
-              but are not independently certified and may be revised. Incomplete days and days
-              without evidence remain absent, never displayed as zero. The archive calculation
-              timestamp identifies the source snapshot, not certification.
-            </p>
-          </div>
-        {reconstructed.length ? (
-          <div role="note" className="mb-3 rounded-xl border border-amber-300/30 bg-amber-300/[0.05] px-4 py-3 text-xs text-amber-100">
-            RECONSTRUCTED — NOT CERTIFIED: {reconstructed.length} days, {reconstructed[0].date} through {reconstructed.at(-1)?.date}. Native aggregate export: {RECONSTRUCTED_AS_OF}. Each reconstructed point is labelled on hover. Certified replacements take precedence.
-          </div>
+        {lastDisplayedDay !== new Date(Date.parse(todayUtc + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10) ? (
+          <p role="status" className="mb-3 text-xs text-amber-200">Latest completed UTC day is not yet available.</p>
         ) : null}
         {metricTransition ? (
           <div aria-label="Traffic metric version transition" className="mb-3 rounded-xl border border-sky-300/20 bg-sky-300/[0.035] px-4 py-3 text-xs leading-relaxed text-slate-300">
