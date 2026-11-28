@@ -1698,6 +1698,7 @@ EXACT_TRAFFIC_SEAMLESS_DELTA = frozenset({
 })
 EXACT_TRAFFIC_SEAMLESS_POLICY = frozenset({
     "scripts/product_boundary_guard.py", "tests/test_product_boundary_guard.py",
+    "docs/document-registry.json", "docs/DOCUMENTATION_CONTROL_PLANE.md",
 })
 
 
@@ -1730,7 +1731,7 @@ def exact_traffic_seamless_changes(checkout: Path, repo: str, branch: str, base:
         mode = git(checkout, "ls-files", "--stage", "--", name)
         if len(mode.splitlines()) != 1 or not mode.startswith("100644 "):
             raise BoundaryHold("TRAFFIC_SEAMLESS_MODE")
-        frozen = git(checkout, "rev-parse", (candidate if name in EXACT_TRAFFIC_SEAMLESS_DELTA else "HEAD") + ":" + name)
+        frozen = git(checkout, "rev-parse", (candidate if name in EXACT_TRAFFIC_SEAMLESS_DELTA - EXACT_TRAFFIC_SEAMLESS_POLICY else "HEAD") + ":" + name)
         if git(checkout, "rev-parse", "HEAD:" + name) != frozen or git(checkout, "hash-object", "--", name) != frozen:
             raise BoundaryHold("TRAFFIC_SEAMLESS_BLOB")
     # All inherited source is the exact immutable #1523 tree; the two diffs
