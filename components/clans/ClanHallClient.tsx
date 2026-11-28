@@ -56,6 +56,7 @@ import { useClanChatViewPreference } from "@/components/clans/clanChatViewPrefer
 import { usePublicPresence } from "@/components/presence/PublicPresenceProvider";
 import TimeDisplayText from "@/components/time/TimeDisplayText";
 import { ClanInviteDoor, ClanInvitePrompt } from "@/components/clans/ClanInviteDoor";
+import { clanYouTubeId, appendClanLink, clanHttpUrl } from "@/lib/clanLinkPolicy";
 import { clanHallFeatureEnabled } from "@/lib/clanHallFeatures";
 import { resolveClanHallScribeProfile } from "@/lib/clanHallScribeProfiles";
 import { formatClanRole } from "@/lib/clanRoles";
@@ -225,11 +226,12 @@ function ClanMessageText({ text }: { text: string }) {
     const rawUrl = match[0];
     const { url, trailing } = trimMessageUrl(rawUrl);
     if (index > cursor) nodes.push(text.slice(cursor, index));
-    if (url) {
+    const href = clanHttpUrl(url);
+    if (href) {
       nodes.push(
         <a
           key={`${index}-${url}`}
-          href={url.startsWith("www.") ? `https://${url}` : url}
+          href={href}
           target="_blank"
           rel="noopener noreferrer nofollow ugc"
           onClick={(event) => event.stopPropagation()}
@@ -238,7 +240,7 @@ function ClanMessageText({ text }: { text: string }) {
           {url}
         </a>,
       );
-    }
+    } else if (url) nodes.push(url);
     if (trailing) nodes.push(trailing);
     cursor = index + rawUrl.length;
   }
@@ -249,32 +251,8 @@ function ClanMessageText({ text }: { text: string }) {
 
 function firstYouTubeVideoId(text: string) {
   for (const match of text.matchAll(MESSAGE_URL_PATTERN)) {
-    const rawUrl = trimMessageUrl(match[0]).url;
-    const normalized = rawUrl.startsWith("www.") ? `https://${rawUrl}` : rawUrl;
-    try {
-      const url = new URL(normalized);
-      const host = url.hostname.replace(/^www\./, "").toLowerCase();
-      let id: string | null = null;
-      if (host === "youtu.be") {
-        id = url.pathname.split("/").filter(Boolean)[0] ?? null;
-      } else if (
-        host === "youtube.com" ||
-        host.endsWith(".youtube.com") ||
-        host === "youtube-nocookie.com" ||
-        host.endsWith(".youtube-nocookie.com")
-      ) {
-        id = url.searchParams.get("v");
-        if (!id) {
-          const parts = url.pathname.split("/").filter(Boolean);
-          if (["embed", "live", "shorts"].includes(parts[0]) && parts[1]) {
-            id = parts[1];
-          }
-        }
-      }
-      if (id && /^[A-Za-z0-9_-]{6,24}$/.test(id)) return id;
-    } catch {
-      // Ordinary links stay ordinary links.
-    }
+    const id = clanYouTubeId(trimMessageUrl(match[0]).url);
+    if (id) return id;
   }
   return null;
 }
@@ -621,6 +599,33 @@ export default function ClanHallClient({
   const [defaultViewBusy, setDefaultViewBusy] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const chatViewportRef = useRef<HTMLDivElement | null>(null);
+  const chatShellRef = useRef<HTMLElement | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const shell = chatShellRef.current;
+    if (!shell) return;
+    let frame = 0;
+    const fit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const top = Math.max(96, shell.getBoundingClientRect().top);
+        const height = Math.max(320, Math.floor(window.innerHeight - top - 18));
+        shell.style.setProperty("--clan-chat-available-height", `${height}px`);
+      });
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    if (heroRef.current) observer?.observe(heroRef.current);
+    fit();
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", fit, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit);
+    };
+  }, []);
   const historySentinelRef = useRef<HTMLDivElement | null>(null);
   const historyLoadInFlightRef = useRef(false);
   const historyPrependAnchorRef = useRef<{
@@ -1013,7 +1018,15 @@ export default function ClanHallClient({
   }
 
   function addComposerRemoteImage(rawUrl: string) {
-    if(restrictedHall){setError("Remote media is not admitted in member chat.");return false;}
+    if (restrictedHall) {
+      const url = clanHttpUrl(rawUrl);
+      if (!url) return false;
+      const next = appendClanLink(message, url);
+      if (next === null) { setError("This link would exceed the 1200-character message limit."); return false; }
+      setMessage(next);
+      setError(null);
+      return true;
+    }
     const url = rawUrl.trim();
     if (posting || !remoteImageUrlLooksSupported(url)) return false;
     if (composerAttachments.length + composerRemoteImages.length >= MAX_CLAN_MEDIA_FILES) {
@@ -1097,6 +1110,12 @@ export default function ClanHallClient({
     const remoteImageUrl = remoteImageUrlFromTransfer(event.clipboardData);
     const hasRealGif = files.some((file) => file.type.toLowerCase() === "image/gif");
 
+    if (restrictedHall && remoteImageUrl && !hasRealGif && !event.clipboardData.getData("text/plain").trim()) {
+      event.preventDefault();
+      addComposerRemoteImage(remoteImageUrl);
+      return;
+    }
+    if (restrictedHall && event.clipboardData.getData("text/plain").trim() && !hasRealGif) return;
     if (remoteImageUrl && remoteGifUrlLooksAnimated(remoteImageUrl) && !hasRealGif) {
       event.preventDefault();
       addComposerRemoteImage(remoteImageUrl);
@@ -1143,7 +1162,7 @@ export default function ClanHallClient({
     const remoteImageUrl = remoteImageUrlFromTransfer(event.dataTransfer);
     const hasRealGif = files.some((file) => file.type.toLowerCase() === "image/gif");
 
-    if (remoteImageUrl && remoteGifUrlLooksAnimated(remoteImageUrl) && !hasRealGif) {
+    if (remoteImageUrl && (restrictedHall || remoteGifUrlLooksAnimated(remoteImageUrl)) && !hasRealGif) {
       addComposerRemoteImage(remoteImageUrl);
       return;
     }
@@ -1557,10 +1576,10 @@ export default function ClanHallClient({
     <main
       className={`clan-hall clan-${initialView}-view mx-auto w-full space-y-6 py-3 text-white sm:py-5`}
     >
-      <section className="clan-hall-hero relative overflow-hidden rounded-[2.2rem] border px-5 py-6 sm:px-7 sm:py-8">
+      <section ref={heroRef} className="clan-hall-hero relative overflow-hidden rounded-[2.2rem] border px-5 py-4 sm:px-7 sm:py-5">
         <div className="clan-theme-accent-line pointer-events-none absolute inset-x-12 top-0 h-px" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">
-          <div className="relative mx-auto aspect-square w-full max-w-[15rem] shrink-0 overflow-hidden rounded-[2rem] border border-white/12 bg-black/35 shadow-[0_26px_80px_rgba(0,0,0,0.42)] lg:mx-0">
+          <div className="relative mx-auto aspect-square w-full max-w-[15rem] lg:max-w-[9rem] shrink-0 overflow-hidden rounded-[2rem] border border-white/12 bg-black/35 shadow-[0_26px_80px_rgba(0,0,0,0.42)] lg:mx-0">
             <Image
               src={
                 snapshot.clan.crestUrl || "/clans/mystikal-crest.webp"
@@ -1629,7 +1648,7 @@ export default function ClanHallClient({
               />
               <StatPill
                 icon={<MessageSquareText className="h-4 w-4" />}
-                label={`${visibleMessageCount} visible post${
+                label={`${visibleMessageCount} loaded post${
                   visibleMessageCount === 1 ? "" : "s"
                 }`}
               />
@@ -1663,6 +1682,7 @@ export default function ClanHallClient({
 
       <section className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <article
+          ref={chatShellRef}
           data-chat-view={chatViewMode}
           data-chat-font-size={chatFontSize}
           data-chat-line-spacing={chatLineSpacing}
@@ -2078,56 +2098,11 @@ export default function ClanHallClient({
         </article>
 
         <aside className="space-y-5">
-          <ClanInviteDoor
-            slug={snapshot.clan.slug}
-            clanName={snapshot.clan.name}
-            enabled={
-              snapshot.viewer.canManage &&
-              clanHallFeatureEnabled(snapshot.clan.slug, "inviteDoor")
-            }
-          />
-
-          {snapshot.viewer.canManage ? (
-            <ClanPolicyPanel
-              policy={snapshot.clan.chatAudiencePolicy}
-              busy={policyBusy}
-              onChange={updatePolicy}
-            />
-          ) : (
-            <section className="rounded-[1.6rem] border border-white/10 bg-black/24 p-4">
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.26em] text-slate-500">
-                <Eye className="clan-theme-label h-4 w-4" />
-                Hall audience
-              </div>
-              <div className="mt-4 flex items-center gap-3">
-                <div
-                  className={`grid h-10 w-10 place-items-center rounded-xl border ${audienceTone(
-                    snapshot.clan.chatAudiencePolicy
-                  )}`}
-                >
-                  {(() => {
-                    const Icon = audienceIcon(
-                      snapshot.clan.chatAudiencePolicy
-                    );
-                    return <Icon className="h-[1.125rem] w-[1.125rem]" />;
-                  })()}
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white">
-                    {policyDetail.label}
-                  </div>
-                  <div className="mt-0.5 text-xs text-slate-500">
-                    Set by clan administration
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
-
           <ClanHallPresenceCard
             presence={hallPresence}
             roster={snapshot.roster}
             onlineUidSet={onlineUidSet}
+            unavailable={restrictedHall}
           />
 
           <section className="rounded-[1.6rem] border border-white/10 bg-black/24 p-4">
@@ -2144,7 +2119,7 @@ export default function ClanHallClient({
             <div className="mt-4 space-y-2">
               {snapshot.roster.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-xs leading-5 text-slate-500">
-                  Founding roster coming into focus.
+                  {restrictedHall ? "Roster currently unavailable." : "No roster entries."}
                 </div>
               ) : (
                 snapshot.roster.map((member) => (
@@ -2196,6 +2171,61 @@ export default function ClanHallClient({
               )}
             </div>
           </section>
+
+          <ClanInviteDoor
+            slug={snapshot.clan.slug}
+            clanName={snapshot.clan.name}
+            enabled={
+              snapshot.viewer.canManage &&
+              clanHallFeatureEnabled(snapshot.clan.slug, "inviteDoor")
+            }
+          />
+
+          {restrictedHall && snapshot.viewer.isMember && !snapshot.viewer.canManage ? (
+            <section className="rounded-[1.6rem] border border-white/10 bg-black/24 p-4">
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.26em] text-slate-400">
+                <LockKeyhole className="clan-theme-label h-4 w-4" /> Invitation door
+              </div>
+              <p className="mt-3 text-xs text-slate-500">Invitations are currently unavailable.</p>
+            </section>
+          ) : null}
+
+          {snapshot.viewer.canManage ? (
+            <ClanPolicyPanel
+              policy={snapshot.clan.chatAudiencePolicy}
+              busy={policyBusy}
+              onChange={updatePolicy}
+            />
+          ) : (
+            <section className="rounded-[1.6rem] border border-white/10 bg-black/24 p-4">
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.26em] text-slate-500">
+                <Eye className="clan-theme-label h-4 w-4" />
+                Hall audience
+              </div>
+              <div className="mt-4 flex items-center gap-3">
+                <div
+                  className={`grid h-10 w-10 place-items-center rounded-xl border ${audienceTone(
+                    snapshot.clan.chatAudiencePolicy
+                  )}`}
+                >
+                  {(() => {
+                    const Icon = audienceIcon(
+                      snapshot.clan.chatAudiencePolicy
+                    );
+                    return <Icon className="h-[1.125rem] w-[1.125rem]" />;
+                  })()}
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-white">
+                    {policyDetail.label}
+                  </div>
+                  <div className="mt-0.5 text-xs text-slate-500">
+                    Set by clan administration
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
 
           <section className="overflow-hidden rounded-[1.6rem] border border-amber-200/12 bg-[radial-gradient(circle_at_80%_0%,rgba(251,191,36,0.10),transparent_35%),rgba(14,10,6,0.72)] p-4">
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.26em] text-amber-200/65">
@@ -2253,7 +2283,9 @@ function ClanHallPresenceCard({
   presence,
   roster,
   onlineUidSet,
+  unavailable = false,
 }: {
+  unavailable?: boolean;
   presence: HallPresenceUser[];
   roster: ClanHallSnapshot["roster"];
   onlineUidSet: Set<string>;
@@ -2273,13 +2305,13 @@ function ClanHallPresenceCard({
           In the Hall
         </div>
         <span className="rounded-full border border-emerald-200/12 bg-emerald-300/[0.055] px-2.5 py-1 text-[10px] tabular-nums text-emerald-100/75">
-          {presence.length}
+          {unavailable ? "—" : presence.length}
         </span>
       </div>
 
       {presence.length === 0 ? (
         <div className="mt-3 rounded-xl border border-dashed border-white/8 px-3 py-4 text-center text-xs leading-5 text-slate-600">
-          No signed-in warriors are reporting presence in this Hall yet.
+          {unavailable ? "Presence currently unavailable." : "No signed-in warriors are reporting presence in this Hall yet."}
         </div>
       ) : (
         <div className="mt-3 space-y-1.5">

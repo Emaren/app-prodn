@@ -100,9 +100,9 @@ export default async function TrafficPage() {
           <details className="max-w-xl">
             <summary className="cursor-pointer text-slate-300">Data provenance{reconstructed.length ? " · provisional history" : ""}</summary>
             <div className="mt-2 space-y-1 leading-relaxed">
-              <p>Certified through {lastPublishedDay ?? "unavailable"}. {overdue ? "Certification is pending for subsequent days." : ""}</p>
+              <p>LAST PUBLISHED UTC DAY: {lastPublishedDay ?? "UNAVAILABLE"} (CERTIFIED). {overdue ? "Certification is pending for subsequent days." : ""}</p>
               {reconstructed.length ? <p>{reconstructed.length} reconstructed, not independently certified days: {reconstructed[0].date} – {reconstructed.at(-1)?.date}. Native aggregate export {RECONSTRUCTED_AS_OF}. Certified replacements take precedence.</p> : null}
-              <p>Incomplete or unsupported days remain absent. Archive calculated: {archiveCalculatedAt ?? "unavailable"}.</p>
+              <p>Incomplete or unsupported days remain absent. Archive calculated: {archiveCalculatedAt ?? "unavailable"}. This timestamp identifies the source snapshot, not certification.</p>
             </div>
           </details>
         </div>

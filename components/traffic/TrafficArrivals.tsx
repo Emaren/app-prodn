@@ -49,10 +49,10 @@ export default function TrafficArrivals() {
         {snapshot.rows.map(row => <motion.li key={row.sequence} layout={!reduced} initial={reduced ? false : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? undefined : { opacity: 0 }} transition={{ duration: reduced ? 0 : .35 }}
           style={{ background: countryGradient(row.countryCode) }} className="flex min-h-[74px] items-center gap-4 rounded-xl border border-white/10 px-4 py-3">
           <span aria-hidden="true" className="text-4xl sm:text-5xl">{countryFlag(row.countryCode)}</span>
-          <div className="min-w-0 flex-1"><div className="font-mono text-[10px] uppercase tracking-[.18em] text-slate-300">Visitor from</div>
+          <div className="min-w-0 flex-1">
           <div className="truncate text-lg font-semibold text-white">{countryName(row.countryCode)}</div></div>
           <div className="text-right"><div className="font-mono text-sm font-bold tabular-nums text-white">#{row.sequence.toLocaleString("en-CA")}</div>
-          {row.visits !== null ? <div className="text-xs text-slate-300">{row.visits === 1 ? "First recorded visit" : row.visits === 10 ? "10+ recorded visits" : `Visit ${row.visits}`}</div> : null}</div>
+          {row.visits !== null && row.visits > 1 ? <div className="font-mono text-xs font-semibold text-slate-300">{row.visits === 10 ? "10X+" : `${row.visits}X`}</div> : null}</div>
         </motion.li>)}
       </AnimatePresence>
     </ol> : <p className="py-5 text-sm text-slate-400">{online ? "No qualifying visits recorded yet." : "Arrival feed unavailable."}</p>}

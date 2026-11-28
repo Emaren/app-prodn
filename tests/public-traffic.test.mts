@@ -174,9 +174,9 @@ test("original Traffic page distinguishes certified and reconstructed coverage a
   const s=readFileSync("app/traffic/page.tsx","utf8");
   assert.match(s,/LAST PUBLISHED UTC DAY:/);
   assert.match(s,/\(CERTIFIED\)/);
-  assert.match(s,/GRAPH THROUGH:/);
-  assert.match(s,/RECONSTRUCTED — NOT CERTIFIED/);
-  assert.match(s,/ARCHIVE SNAPSHOT CALCULATED:/);
+  assert.match(s,/THROUGH \{lastDisplayedDay/);
+  assert.match(s,/reconstructed, not independently certified days/);
+  assert.match(s,/Archive calculated:/);
   assert.match(s,/archiveCalculatedAt = report\.archiveCalculatedAt/);
   assert.match(s,/timestamp identifies the source snapshot, not certification/);
   assert.match(s,/<PremiumTimeSeriesChart/);
