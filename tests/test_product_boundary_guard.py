@@ -14,6 +14,21 @@ spec.loader.exec_module(policy)
 
 
 class BoundaryTests(unittest.TestCase):
+    def test_traffic_seamless_exact_successor(self):
+        root=GUARD.parent.parent
+        p=policy
+        for repo,branch,base in (("Other/app-prodn",p.EXACT_TRAFFIC_SEAMLESS_BRANCH,p.EXACT_CHAT_POLICY_BASE),("Emaren/app-prodn","session-c/other",p.EXACT_CHAT_POLICY_BASE),("Emaren/app-prodn",p.EXACT_TRAFFIC_SEAMLESS_BRANCH,"0"*40)):
+            with self.assertRaisesRegex(p.BoundaryHold,"TRAFFIC_SEAMLESS_CONTEXT"):
+                p.exact_traffic_seamless_changes(root,repo,branch,base)
+        self.assertEqual(p.git(root,"rev-parse",p.EXACT_TRAFFIC_SEAMLESS_PARENT+"^{tree}"),p.EXACT_TRAFFIC_SEAMLESS_PARENT_TREE)
+        self.assertEqual(p.git(root,"rev-parse",p.EXACT_TRAFFIC_SEAMLESS_CANDIDATE+"^{tree}"),p.EXACT_TRAFFIC_SEAMLESS_TREE)
+        self.assertEqual(p._traffic_ui_modified_paths(root,p.EXACT_TRAFFIC_SEAMLESS_PARENT,p.EXACT_TRAFFIC_SEAMLESS_CANDIDATE),p.EXACT_TRAFFIC_SEAMLESS_DELTA)
+        self.assertEqual(len(p.EXACT_TRAFFIC_SEAMLESS_DELTA),4)
+        self.assertNotIn("app/api/clans/[slug]/route.ts",p.EXACT_TRAFFIC_SEAMLESS_DELTA)
+        with mock.patch.object(p,"_traffic_ui_modified_paths",return_value={"app/api/clans/[slug]/route.ts"}):
+            with self.assertRaisesRegex(p.BoundaryHold,"TRAFFIC_SEAMLESS_DELTA"):
+                p.exact_traffic_seamless_changes(root,"Emaren/app-prodn",p.EXACT_TRAFFIC_SEAMLESS_BRANCH,p.EXACT_CHAT_POLICY_BASE)
+
     def test_traffic_reconstructed_exact_successor(self):
         root=GUARD.parent.parent
         p=policy

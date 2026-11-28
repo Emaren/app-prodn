@@ -1684,6 +1684,64 @@ def exact_traffic_reconstructed_changes(checkout: Path, repo: str, branch: str, 
     return sorted(result)
 
 
+
+# Exact proposed seamless-chart successor of the production-qualified #1523
+# tree. No expansion of the general PRODUCT allowlist or native authority.
+EXACT_TRAFFIC_SEAMLESS_BRANCH = "session-c/traffic-seamless-graph-20261128"
+EXACT_TRAFFIC_SEAMLESS_PARENT = "a0ef21a6ac0f682fa7cc147629afff8b2837be75"
+EXACT_TRAFFIC_SEAMLESS_PARENT_TREE = "551b38a642b2efdbc9dac94e50f9f5b48187b780"
+EXACT_TRAFFIC_SEAMLESS_CANDIDATE = "dbbf57462a3d905941c26b6b0230abd0040f075c"
+EXACT_TRAFFIC_SEAMLESS_TREE = "ed82e64dc369a33fdccefadda62a0c830777189b"
+EXACT_TRAFFIC_SEAMLESS_DELTA = frozenset({
+    "lib/trafficChartCalendar.ts", "tests/reconstructed-traffic.test.mts",
+    "docs/TRAFFIC_RECONSTRUCTED_DISPLAY_20261128.md", "docs/document-registry.json",
+})
+EXACT_TRAFFIC_SEAMLESS_POLICY = frozenset({
+    "scripts/product_boundary_guard.py", "tests/test_product_boundary_guard.py",
+})
+
+
+def exact_traffic_seamless_changes(checkout: Path, repo: str, branch: str, base: str) -> list[str]:
+    if (repo, branch, base) != ("Emaren/app-prodn", EXACT_TRAFFIC_SEAMLESS_BRANCH, EXACT_CHAT_POLICY_BASE):
+        raise BoundaryHold("TRAFFIC_SEAMLESS_CONTEXT")
+    parent, candidate = EXACT_TRAFFIC_SEAMLESS_PARENT, EXACT_TRAFFIC_SEAMLESS_CANDIDATE
+    for endpoint, tree in ((parent, EXACT_TRAFFIC_SEAMLESS_PARENT_TREE),
+                           (candidate, EXACT_TRAFFIC_SEAMLESS_TREE)):
+        if git(checkout, "rev-parse", endpoint + "^{tree}") != tree:
+            raise BoundaryHold("TRAFFIC_SEAMLESS_TREE")
+    git(checkout, "merge-base", "--is-ancestor", base, parent)
+    git(checkout, "merge-base", "--is-ancestor", parent, candidate)
+    git(checkout, "merge-base", "--is-ancestor", candidate, "HEAD")
+    if _traffic_ui_modified_paths(checkout, parent, candidate) != EXACT_TRAFFIC_SEAMLESS_DELTA:
+        raise BoundaryHold("TRAFFIC_SEAMLESS_DELTA")
+    if _traffic_ui_modified_paths(checkout, candidate, "HEAD") != EXACT_TRAFFIC_SEAMLESS_POLICY:
+        raise BoundaryHold("TRAFFIC_SEAMLESS_POLICY")
+    for name in EXACT_TRAFFIC_SEAMLESS_DELTA | EXACT_TRAFFIC_SEAMLESS_POLICY:
+        authorize_changed_source(checkout, base, name)
+        path = checkout
+        for part in relative_path(name).parts:
+            path = path / part
+            if path.is_symlink():
+                raise BoundaryHold("TRAFFIC_SEAMLESS_SYMLINK")
+        st = path.lstat()
+        if (not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid != os.geteuid()
+                or stat.S_IMODE(st.st_mode) & 0o022 or not 0 < st.st_size <= 2_000_000):
+            raise BoundaryHold("TRAFFIC_SEAMLESS_CUSTODY")
+        mode = git(checkout, "ls-files", "--stage", "--", name)
+        if len(mode.splitlines()) != 1 or not mode.startswith("100644 "):
+            raise BoundaryHold("TRAFFIC_SEAMLESS_MODE")
+        frozen = git(checkout, "rev-parse", (candidate if name in EXACT_TRAFFIC_SEAMLESS_DELTA else "HEAD") + ":" + name)
+        if git(checkout, "rev-parse", "HEAD:" + name) != frozen or git(checkout, "hash-object", "--", name) != frozen:
+            raise BoundaryHold("TRAFFIC_SEAMLESS_BLOB")
+    # All inherited source is the exact immutable #1523 tree; the two diffs
+    # above prohibit any additional path, deletion, rename or mode change.
+    inherited = set(git(checkout, "diff", "--name-only", base, parent, "--").splitlines())
+    result = inherited | EXACT_TRAFFIC_SEAMLESS_DELTA | EXACT_TRAFFIC_SEAMLESS_POLICY
+    if set(git(checkout, "diff", "--name-only", base, "HEAD", "--").splitlines()) != result:
+        raise BoundaryHold("TRAFFIC_SEAMLESS_UNION")
+    return sorted(result)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", required=True)
@@ -1697,7 +1755,9 @@ def main() -> int:
         checkout = Path(os.environ.get("GITHUB_WORKSPACE", ".")).resolve(strict=True)
         product_root = Path(os.environ.get("PRODUCT_BOUNDARY_ROOT", str(Path.home() / "projects" / "AoE2WAR-LANES" / "PRODUCT")))
         receipt = check_checkout(checkout, repo_name, sha, branch, product_root, ci=ci)
-        if branch == EXACT_TRAFFIC_RECONSTRUCTED_BRANCH:
+        if branch == EXACT_TRAFFIC_SEAMLESS_BRANCH:
+            receipt["changed_files"] = exact_traffic_seamless_changes(checkout,repo_name,branch,base)
+        elif branch == EXACT_TRAFFIC_RECONSTRUCTED_BRANCH:
             receipt["changed_files"] = exact_traffic_reconstructed_changes(checkout,repo_name,branch,base)
         elif branch == EXACT_TRAFFIC_SINGLE_BRANCH:
             receipt["changed_files"] = exact_traffic_single_changes(checkout,repo_name,branch,base)
