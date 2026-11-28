@@ -72,8 +72,8 @@ export function trafficNearestCalendarIndex(
   return winner;
 }
 
-// Split the SVG path whenever any UTC day was never certified, values are
-// invalid, duplicate, or dates arrive in the wrong order.
+// Split only for missing UTC days, invalid values, nonconsecutive dates or
+// changed metric definitions. Provenance remains metadata, not a geometric gap.
 export function trafficCertifiedRuns(
   points: readonly TrafficChartPoint[],
   seriesKey: string,
@@ -82,7 +82,6 @@ export function trafficCertifiedRuns(
   let current: number[] = [];
   let prior: number | null = null;
   let priorVersion: TrafficChartPoint["metricVersion"];
-  let priorProvenance: TrafficChartPoint["provenance"];
   points.forEach((point, index) => {
     const day = trafficUtcDay(point.date);
     const value = point.values[seriesKey];
@@ -92,17 +91,15 @@ export function trafficCertifiedRuns(
       current = [];
       prior = null;
       priorVersion = undefined;
-      priorProvenance = undefined;
       return;
     }
-    if (prior !== null && (day !== prior + 1 || priorVersion !== point.metricVersion || priorProvenance !== point.provenance)) {
+    if (prior !== null && (day !== prior + 1 || priorVersion !== point.metricVersion)) {
       if (current.length) segments.push(current);
       current = [];
     }
     current.push(index);
     prior = day;
     priorVersion = point.metricVersion;
-    priorProvenance = point.provenance;
   });
   if (current.length) segments.push(current);
   return segments;
