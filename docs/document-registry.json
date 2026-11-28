@@ -707,7 +707,7 @@
       "review_interval_days": 0,
       "reviewed_at": "2026-07-26",
       "sensitivity": "internal",
-      "sha256": "caee46815c8fba8188bd5688063143ab9b1412758c06d64739fcc9f13068282e",
+      "sha256": "f1f32fb4690769c5669eb9c2f40e454d84bb43c68e2a9eaa04a4d4a8182242cc",
       "source_of_truth": "generated",
       "status": "generated",
       "systems": [
@@ -3710,7 +3710,7 @@
   "generated_at": "2026-09-05T02:38:00Z",
   "implementation_baseline": {
     "branch": "session-c/traffic-reconstructed-graph-20261128",
-    "commit": "9d7e13a000b12a5270ef6c9d4199e3c5482cd868"
+    "commit": "e798bf125203df7b9a68c1f9f0c7302df76028df"
   },
   "owner": "aoe2war-web",
   "repo": "app-prodn",
