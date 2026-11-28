@@ -707,7 +707,7 @@
       "review_interval_days": 0,
       "reviewed_at": "2026-07-26",
       "sensitivity": "internal",
-      "sha256": "b5e49fe1ea4d817e8df374c3813bc08c4606bb43980bda5cc958ee5e2388821b",
+      "sha256": "02a872ebbf06a5ef18853b2a6381548d8a6da2d2a96e906f9e5909d54d12c44b",
       "source_of_truth": "generated",
       "status": "generated",
       "systems": [
@@ -3710,7 +3710,7 @@
   "generated_at": "2026-09-05T02:38:00Z",
   "implementation_baseline": {
     "branch": "session-c/traffic-arrivals-20261128",
-    "commit": "aff32db012e9f66936bc30e1f73295c92cb83f3f"
+    "commit": "8e1ff9dc8eb617dab19c6fb3d8ff46e89ba41522"
   },
   "owner": "aoe2war-web",
   "repo": "app-prodn",
