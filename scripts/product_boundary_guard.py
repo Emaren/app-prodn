@@ -1516,7 +1516,9 @@ def _exact_traffic_ui_snapshot(checkout: Path, base: str, endpoint: str) -> list
     return _exact_traffic_ui_snapshot_with_generated(checkout, base, endpoint, EXACT_TRAFFIC_UI_GENERATED_SHA)
 
 
-def _exact_traffic_ui_snapshot_with_generated(checkout: Path, base: str, endpoint: str, generated_sha: str) -> list[str]:
+def _exact_traffic_ui_snapshot_with_generated(checkout: Path, base: str, endpoint: str, generated_sha: str, *, successor_generated_sha: str | None = None) -> list[str]:
+    if successor_generated_sha is not None and (endpoint != EXACT_TRAFFIC_SINGLE_PREDECESSOR or generated_sha != EXACT_TRAFFIC_SINGLE_GENERATED_SHA or successor_generated_sha != EXACT_TRAFFIC_RECONSTRUCTED_GENERATED_SHA):
+        raise BoundaryHold("TRAFFIC_RECONSTRUCTED_GENERATED_CONTEXT")
     if generated_sha != EXACT_TRAFFIC_UI_GENERATED_SHA:
         if endpoint != EXACT_TRAFFIC_SINGLE_PREDECESSOR or generated_sha != EXACT_TRAFFIC_SINGLE_GENERATED_SHA:
             raise BoundaryHold("TRAFFIC_SINGLE_GENERATED_CONTEXT")
@@ -1561,7 +1563,7 @@ def _exact_traffic_ui_snapshot_with_generated(checkout: Path, base: str, endpoin
                     raise BoundaryHold("TRAFFIC_UI_GENERATED_RACE")
             finally:
                 os.close(fd)
-            if len(data) != st.st_size or hashlib.sha256(data).hexdigest() != generated_sha:
+            if len(data) != st.st_size or hashlib.sha256(data).hexdigest() != (successor_generated_sha or generated_sha):
                 raise BoundaryHold("TRAFFIC_UI_GENERATED_SHA")
     return sorted(inherited | EXACT_TRAFFIC_UI_PATHS | policy)
 
@@ -1587,17 +1589,23 @@ EXACT_TRAFFIC_SINGLE_POLICY = frozenset({
 def exact_traffic_single_changes(checkout: Path, repo: str, branch: str, base: str) -> list[str]:
     if repo != "Emaren/app-prodn" or base != EXACT_CHAT_POLICY_BASE or branch != EXACT_TRAFFIC_SINGLE_BRANCH:
         raise BoundaryHold("TRAFFIC_SINGLE_CONTEXT")
+    return _exact_traffic_single_snapshot(checkout, base, "HEAD")
+
+
+def _exact_traffic_single_snapshot(checkout: Path, base: str, final_endpoint: str) -> list[str]:
+    if final_endpoint not in ("HEAD", EXACT_TRAFFIC_RECONSTRUCTED_PARENT):
+        raise BoundaryHold("TRAFFIC_SINGLE_ENDPOINT")
     for endpoint, tree in ((EXACT_TRAFFIC_SINGLE_PREDECESSOR, EXACT_TRAFFIC_SINGLE_PREDECESSOR_TREE),
                            (EXACT_TRAFFIC_SINGLE_CANDIDATE, EXACT_TRAFFIC_SINGLE_TREE)):
         if git(checkout, "rev-parse", endpoint + "^{tree}") != tree:
             raise BoundaryHold("TRAFFIC_SINGLE_TREE_PIN")
     git(checkout, "merge-base", "--is-ancestor", EXACT_TRAFFIC_SINGLE_PREDECESSOR, EXACT_TRAFFIC_SINGLE_CANDIDATE)
-    git(checkout, "merge-base", "--is-ancestor", EXACT_TRAFFIC_SINGLE_CANDIDATE, "HEAD")
+    git(checkout, "merge-base", "--is-ancestor", EXACT_TRAFFIC_SINGLE_CANDIDATE, final_endpoint)
     if _traffic_ui_modified_paths(checkout, EXACT_TRAFFIC_SINGLE_PREDECESSOR, EXACT_TRAFFIC_SINGLE_CANDIDATE) != EXACT_TRAFFIC_SINGLE_PATHS:
         raise BoundaryHold("TRAFFIC_SINGLE_FROZEN_SCOPE")
-    if _traffic_ui_modified_paths(checkout, EXACT_TRAFFIC_SINGLE_CANDIDATE, "HEAD") != EXACT_TRAFFIC_SINGLE_POLICY:
+    if _traffic_ui_modified_paths(checkout, EXACT_TRAFFIC_SINGLE_CANDIDATE, final_endpoint) != EXACT_TRAFFIC_SINGLE_POLICY:
         raise BoundaryHold("TRAFFIC_SINGLE_POLICY_SCOPE")
-    inherited = set(_exact_traffic_ui_snapshot_with_generated(checkout, base, EXACT_TRAFFIC_SINGLE_PREDECESSOR, EXACT_TRAFFIC_SINGLE_GENERATED_SHA))
+    inherited = set(_exact_traffic_ui_snapshot_with_generated(checkout, base, EXACT_TRAFFIC_SINGLE_PREDECESSOR, EXACT_TRAFFIC_SINGLE_GENERATED_SHA, successor_generated_sha=EXACT_TRAFFIC_RECONSTRUCTED_GENERATED_SHA if final_endpoint == EXACT_TRAFFIC_RECONSTRUCTED_PARENT else None))
     for name in EXACT_TRAFFIC_SINGLE_PATHS | EXACT_TRAFFIC_SINGLE_POLICY:
         authorize_changed_source(checkout, base, name)
         path = checkout
@@ -1614,6 +1622,68 @@ def exact_traffic_single_changes(checkout: Path, repo: str, branch: str, base: s
     return sorted(inherited | EXACT_TRAFFIC_SINGLE_PATHS | EXACT_TRAFFIC_SINGLE_POLICY)
 
 
+# Proposed exact source successor: only the frozen Traffic delta, no new
+# protected route, command, native installation or financial authorization.
+EXACT_TRAFFIC_RECONSTRUCTED_BRANCH = "session-c/traffic-reconstructed-graph-20261128"
+EXACT_TRAFFIC_RECONSTRUCTED_PARENT = "15c693d141640ae51dea416ae996b3e3c0357c0f"
+EXACT_TRAFFIC_RECONSTRUCTED_PARENT_TREE = "8016e155d6b63257cd5224944ce7ff41d79de83d"
+EXACT_TRAFFIC_RECONSTRUCTED_CANDIDATE = "3fa5eaecd935c81639d9a406f4bc52dfbd4241b7"
+EXACT_TRAFFIC_RECONSTRUCTED_TREE = "b4af83a14c41287b980e44c643d08fa41d044103"
+EXACT_TRAFFIC_RECONSTRUCTED_GENERATED_SHA = "56dc8234e0a41ba9240c46e8d9635d96e973a5a8f20809e1866d034e51e42dfe"
+EXACT_TRAFFIC_RECONSTRUCTED_DELTA = {
+ "app/traffic/page.tsx":"M", "components/observatory/PremiumTimeSeriesChart.tsx":"M",
+ "config/kingdom-index-routes.json":"M", "docs/DOCUMENTATION_CONTROL_PLANE.md":"M",
+ "docs/TRAFFIC_RECONSTRUCTED_DISPLAY_20261128.md":"A", "docs/document-registry.json":"M",
+ "lib/pageChangeManifest.generated.ts":"M", "lib/reconstructedTraffic.ts":"A",
+ "lib/trafficChartCalendar.ts":"M", "tests/provisional-traffic-separation.test.mts":"M",
+ "tests/public-traffic.test.mts":"M", "tests/reconstructed-traffic.test.mts":"A",
+ "tests/traffic-sensors-contract.test.mts":"M",
+}
+EXACT_TRAFFIC_RECONSTRUCTED_POLICY = frozenset({"scripts/product_boundary_guard.py","tests/test_product_boundary_guard.py","docs/document-registry.json","docs/DOCUMENTATION_CONTROL_PLANE.md"})
+
+
+def exact_traffic_reconstructed_changes(checkout: Path, repo: str, branch: str, base: str) -> list[str]:
+    if (repo,branch,base) != ("Emaren/app-prodn",EXACT_TRAFFIC_RECONSTRUCTED_BRANCH,EXACT_CHAT_POLICY_BASE):
+        raise BoundaryHold("TRAFFIC_RECONSTRUCTED_CONTEXT")
+    parent,candidate=EXACT_TRAFFIC_RECONSTRUCTED_PARENT,EXACT_TRAFFIC_RECONSTRUCTED_CANDIDATE
+    for endpoint,tree in ((parent,EXACT_TRAFFIC_RECONSTRUCTED_PARENT_TREE),(candidate,EXACT_TRAFFIC_RECONSTRUCTED_TREE)):
+        if git(checkout,"rev-parse",endpoint+"^{tree}")!=tree:
+            raise BoundaryHold("TRAFFIC_RECONSTRUCTED_TREE")
+    git(checkout,"merge-base","--is-ancestor",parent,candidate)
+    git(checkout,"merge-base","--is-ancestor",candidate,"HEAD")
+    rows=git(checkout,"diff","--name-status","--no-renames",parent,candidate,"--").splitlines()
+    if sorted(rows)!=sorted(v+"\t"+k for k,v in EXACT_TRAFFIC_RECONSTRUCTED_DELTA.items()):
+        raise BoundaryHold("TRAFFIC_RECONSTRUCTED_DELTA")
+    policy=_traffic_ui_modified_paths(checkout,candidate,"HEAD")
+    if not {"scripts/product_boundary_guard.py","tests/test_product_boundary_guard.py"}<=policy or not policy<=EXACT_TRAFFIC_RECONSTRUCTED_POLICY:
+        raise BoundaryHold("TRAFFIC_RECONSTRUCTED_POLICY")
+    # Validate the old generated input against its original immutable endpoint.
+    frozen=subprocess.check_output(["git","-C",str(checkout),"show",parent+":lib/pageChangeManifest.generated.ts"],timeout=15)
+    if hashlib.sha256(frozen).hexdigest()!=EXACT_TRAFFIC_SINGLE_GENERATED_SHA:
+        raise BoundaryHold("TRAFFIC_RECONSTRUCTED_OLD_GENERATED")
+    inherited=set(_exact_traffic_single_snapshot(checkout,base,parent))
+    for name in set(EXACT_TRAFFIC_RECONSTRUCTED_DELTA)|policy:
+        authorize_changed_source(checkout,base,name)
+        path=checkout
+        for part in relative_path(name).parts:
+            path=path/part
+            if path.is_symlink():raise BoundaryHold("TRAFFIC_RECONSTRUCTED_SYMLINK")
+        st=path.lstat()
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_uid!=os.geteuid() or stat.S_IMODE(st.st_mode)&0o022 or not 0<st.st_size<=2_000_000:
+            raise BoundaryHold("TRAFFIC_RECONSTRUCTED_CUSTODY")
+        mode=git(checkout,"ls-files","--stage","--",name)
+        if len(mode.splitlines())!=1 or not mode.startswith("100644 "):
+            raise BoundaryHold("TRAFFIC_RECONSTRUCTED_MODE")
+        if name not in policy:
+            frozen_blob=git(checkout,"rev-parse",candidate+":"+name)
+            if git(checkout,"rev-parse","HEAD:"+name)!=frozen_blob or git(checkout,"hash-object","--",name)!=frozen_blob:
+                raise BoundaryHold("TRAFFIC_RECONSTRUCTED_BLOB")
+    result=inherited|set(EXACT_TRAFFIC_RECONSTRUCTED_DELTA)|policy
+    if set(git(checkout,"diff","--name-only",base,"HEAD","--").splitlines())!=result:
+        raise BoundaryHold("TRAFFIC_RECONSTRUCTED_UNION")
+    return sorted(result)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", required=True)
@@ -1627,7 +1697,9 @@ def main() -> int:
         checkout = Path(os.environ.get("GITHUB_WORKSPACE", ".")).resolve(strict=True)
         product_root = Path(os.environ.get("PRODUCT_BOUNDARY_ROOT", str(Path.home() / "projects" / "AoE2WAR-LANES" / "PRODUCT")))
         receipt = check_checkout(checkout, repo_name, sha, branch, product_root, ci=ci)
-        if branch == EXACT_TRAFFIC_SINGLE_BRANCH:
+        if branch == EXACT_TRAFFIC_RECONSTRUCTED_BRANCH:
+            receipt["changed_files"] = exact_traffic_reconstructed_changes(checkout,repo_name,branch,base)
+        elif branch == EXACT_TRAFFIC_SINGLE_BRANCH:
             receipt["changed_files"] = exact_traffic_single_changes(checkout,repo_name,branch,base)
         elif branch == EXACT_TRAFFIC_UI_BRANCH or (branch == "main" and base == EXACT_CHAT_POLICY_BASE and "app/traffic/page.tsx" in git(checkout,"diff","--name-only",base,"HEAD","--").splitlines() and "lib/socialReadAckCore.mjs" in git(checkout,"diff","--name-only",base,"HEAD","--").splitlines()):
             receipt["changed_files"] = exact_traffic_ui_changes(checkout,repo_name,branch,base)

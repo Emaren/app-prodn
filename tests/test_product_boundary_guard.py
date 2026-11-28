@@ -14,6 +14,18 @@ spec.loader.exec_module(policy)
 
 
 class BoundaryTests(unittest.TestCase):
+    def test_traffic_reconstructed_exact_successor(self):
+        root=GUARD.parent.parent
+        p=policy
+        for repo,branch,base in (("Other/app-prodn",p.EXACT_TRAFFIC_RECONSTRUCTED_BRANCH,p.EXACT_CHAT_POLICY_BASE),("Emaren/app-prodn","session-c/other",p.EXACT_CHAT_POLICY_BASE),("Emaren/app-prodn",p.EXACT_TRAFFIC_RECONSTRUCTED_BRANCH,"0"*40)):
+            with self.assertRaisesRegex(p.BoundaryHold,"TRAFFIC_RECONSTRUCTED_CONTEXT"):
+                p.exact_traffic_reconstructed_changes(root,repo,branch,base)
+        self.assertEqual(p.git(root,"rev-parse",p.EXACT_TRAFFIC_RECONSTRUCTED_CANDIDATE+"^{tree}"),p.EXACT_TRAFFIC_RECONSTRUCTED_TREE)
+        self.assertEqual(len(p.EXACT_TRAFFIC_RECONSTRUCTED_DELTA),13)
+        self.assertNotIn("app/api/clans/[slug]/route.ts",p.EXACT_TRAFFIC_RECONSTRUCTED_DELTA)
+        with self.assertRaisesRegex(p.BoundaryHold,"TRAFFIC_RECONSTRUCTED_GENERATED_CONTEXT"):
+            p._exact_traffic_ui_snapshot_with_generated(root,p.EXACT_CHAT_POLICY_BASE,"HEAD",p.EXACT_TRAFFIC_SINGLE_GENERATED_SHA,successor_generated_sha=p.EXACT_TRAFFIC_RECONSTRUCTED_GENERATED_SHA)
+
     def test_traffic_single_exact_frozen_successor(self):
         root = GUARD.parent.parent
         self.assertEqual(policy.git(root,"rev-parse",policy.EXACT_TRAFFIC_SINGLE_PREDECESSOR+"^{tree}"),policy.EXACT_TRAFFIC_SINGLE_PREDECESSOR_TREE)
@@ -36,7 +48,7 @@ class BoundaryTests(unittest.TestCase):
         import hashlib
         frozen = subprocess.check_output(["git","-C",str(root),"show",policy.EXACT_TRAFFIC_SINGLE_PREDECESSOR+":lib/pageChangeManifest.generated.ts"])
         self.assertEqual(hashlib.sha256(frozen).hexdigest(),policy.EXACT_TRAFFIC_UI_GENERATED_SHA)
-        self.assertEqual(hashlib.sha256((root/"lib/pageChangeManifest.generated.ts").read_bytes()).hexdigest(),policy.EXACT_TRAFFIC_SINGLE_GENERATED_SHA)
+        self.assertEqual(hashlib.sha256(subprocess.check_output(["git","-C",str(root),"show",policy.EXACT_TRAFFIC_RECONSTRUCTED_PARENT+":lib/pageChangeManifest.generated.ts"])).hexdigest(),policy.EXACT_TRAFFIC_SINGLE_GENERATED_SHA)
         with self.assertRaisesRegex(policy.BoundaryHold,"TRAFFIC_SINGLE_GENERATED_CONTEXT"):
             policy._exact_traffic_ui_snapshot_with_generated(root,policy.EXACT_CHAT_POLICY_BASE,"HEAD",policy.EXACT_TRAFFIC_SINGLE_GENERATED_SHA)
         with self.assertRaisesRegex(policy.BoundaryHold,"TRAFFIC_SINGLE_GENERATED_CONTEXT"):
