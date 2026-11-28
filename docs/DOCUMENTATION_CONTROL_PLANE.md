@@ -19,7 +19,7 @@ Repository ID: `app-prodn`
 
 Documentation owner: `aoe2war-web`
 
-Implementation baseline: `session-c/we3-traffic-single-canonical-20261127` at `66ca5874f8bc47039e58d410fc9dbfda4507646f`
+Implementation baseline: `session-c/traffic-reconstructed-graph-20261128` at `9ff8c6d93df8bbe1fcba6f5363184c0fb97b8b4e`
 
 The implementation baseline identifies the code commit described by this documentation. Documentation-only commits may follow it without creating a self-referential registry hash.
 

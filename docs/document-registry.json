@@ -707,7 +707,7 @@
       "review_interval_days": 0,
       "reviewed_at": "2026-07-26",
       "sensitivity": "internal",
-      "sha256": "d3b72e36590c2ed6ccbf29179687ffb6bb0e38d77d48b0fba7fe7568ee928d3f",
+      "sha256": "cddc2684db91a8932079c8dc127f896bdac3b0d4337a1b89809c14a06f91dd2f",
       "source_of_truth": "generated",
       "status": "generated",
       "systems": [
@@ -2280,7 +2280,7 @@
       "review_interval_days": 7,
       "reviewed_at": "2026-11-24",
       "sensitivity": "restricted",
-      "sha256": "5ef5dccd95f8354ac375a95fad31d18b71edc08b11845f12614a640aa2a6d36a",
+      "sha256": "6b8ecdd9a65bd41bab7e3694bab828d63a1f14e47305168b6820310723760c1d",
       "source_of_truth": "git",
       "status": "active",
       "systems": [
@@ -3686,8 +3686,8 @@
   ],
   "generated_at": "2026-09-05T02:38:00Z",
   "implementation_baseline": {
-    "branch": "session-c/we3-traffic-single-canonical-20261127",
-    "commit": "66ca5874f8bc47039e58d410fc9dbfda4507646f"
+    "branch": "session-c/traffic-reconstructed-graph-20261128",
+    "commit": "9ff8c6d93df8bbe1fcba6f5363184c0fb97b8b4e"
   },
   "owner": "aoe2war-web",
   "repo": "app-prodn",
