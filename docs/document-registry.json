@@ -2465,7 +2465,7 @@
       "review_interval_days": 7,
       "reviewed_at": "2026-11-28",
       "sensitivity": "restricted",
-      "sha256": "3e72fe59dd6353c2f9d0dc1dde436c898c4a61b08f1a13e3d76a59a9400142ca",
+      "sha256": "be75dc4484b10369cf1a2278f83f9756850433cfe876c71e72e118951d19bb93",
       "source_of_truth": "git",
       "status": "draft",
       "systems": [
