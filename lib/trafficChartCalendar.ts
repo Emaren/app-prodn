@@ -3,6 +3,7 @@
 const DAY_MS = 86_400_000;
 
 export type TrafficChartPoint = {
+  provenance?: "published" | "reconstructed";
   metricVersion?: "v3-utc-day-slice";
   date: string;
   values: Record<string, number | null>;
@@ -81,6 +82,7 @@ export function trafficCertifiedRuns(
   let current: number[] = [];
   let prior: number | null = null;
   let priorVersion: TrafficChartPoint["metricVersion"];
+  let priorProvenance: TrafficChartPoint["provenance"];
   points.forEach((point, index) => {
     const day = trafficUtcDay(point.date);
     const value = point.values[seriesKey];
@@ -90,15 +92,17 @@ export function trafficCertifiedRuns(
       current = [];
       prior = null;
       priorVersion = undefined;
+      priorProvenance = undefined;
       return;
     }
-    if (prior !== null && (day !== prior + 1 || priorVersion !== point.metricVersion)) {
+    if (prior !== null && (day !== prior + 1 || priorVersion !== point.metricVersion || priorProvenance !== point.provenance)) {
       if (current.length) segments.push(current);
       current = [];
     }
     current.push(index);
     prior = day;
     priorVersion = point.metricVersion;
+    priorProvenance = point.provenance;
   });
   if (current.length) segments.push(current);
   return segments;
