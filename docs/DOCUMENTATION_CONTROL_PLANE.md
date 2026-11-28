@@ -19,7 +19,7 @@ Repository ID: `app-prodn`
 
 Documentation owner: `aoe2war-web`
 
-Implementation baseline: `session-c/traffic-reconstructed-graph-20261128` at `9ff8c6d93df8bbe1fcba6f5363184c0fb97b8b4e`
+Implementation baseline: `session-c/traffic-reconstructed-graph-20261128` at `9d7e13a000b12a5270ef6c9d4199e3c5482cd868`
 
 The implementation baseline identifies the code commit described by this documentation. Documentation-only commits may follow it without creating a self-referential registry hash.
 
@@ -27,7 +27,7 @@ This page is generated from the validated front matter in this repository. Cross
 
 ## Documentation health
 
-- Authoritative repository documents: **162**
+- Authoritative repository documents: **163**
 - Path moves in this migration: **0**
 - Every listed document has an explicit owner, lifecycle, authority, and review interval.
 
@@ -36,14 +36,14 @@ This page is generated from the validated front matter in this repository. Cross
 - `explanation`: 5
 - `generated`: 1
 - `historical`: 28
-- `reference`: 85
+- `reference`: 86
 - `runbook`: 37
 - `working`: 6
 
 ### Lifecycle
 
 - `active`: 93
-- `draft`: 36
+- `draft`: 37
 - `generated`: 1
 - `historical`: 29
 - `superseded`: 3
@@ -158,6 +158,7 @@ This page is generated from the validated front matter in this repository. Cross
 | [Storage Classification and Disposition OS v1](STORAGE_CLASSIFICATION_DISPOSITION_OS_V1.md) | `reference` | `draft` | `review-only-policy-proposal-no-new-execution-authority` |
 | [AoE2WAR Storage OS](STORAGE_OS.md) | `reference` | `active` | `storage-operating-contract` |
 | [Television WOLO](TELEVISION_WOLO.md) | `reference` | `active` | `product-contract` |
+| [Traffic reconstructed display successor, 2026-11-28](TRAFFIC_RECONSTRUCTED_DISPLAY_20261128.md) | `reference` | `draft` | `nonfinancial-source-review-only` |
 | [Universal Translator](UNIVERSAL_TRANSLATOR.md) | `reference` | `active` | `product-contract` |
 | [AoE2WAR WarGraph V1](WARGRAPH_V1.md) | `reference` | `active` | `architecture-contract` |
 | [The War Engine](WAR_ENGINE.md) | `reference` | `active` | `replay-evidence-escalation-contract` |

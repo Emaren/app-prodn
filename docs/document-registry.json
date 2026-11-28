@@ -707,7 +707,7 @@
       "review_interval_days": 0,
       "reviewed_at": "2026-07-26",
       "sensitivity": "internal",
-      "sha256": "cddc2684db91a8932079c8dc127f896bdac3b0d4337a1b89809c14a06f91dd2f",
+      "sha256": "caee46815c8fba8188bd5688063143ab9b1412758c06d64739fcc9f13068282e",
       "source_of_truth": "generated",
       "status": "generated",
       "systems": [
@@ -2280,7 +2280,7 @@
       "review_interval_days": 7,
       "reviewed_at": "2026-11-24",
       "sensitivity": "restricted",
-      "sha256": "6b8ecdd9a65bd41bab7e3694bab828d63a1f14e47305168b6820310723760c1d",
+      "sha256": "5ef5dccd95f8354ac375a95fad31d18b71edc08b11845f12614a640aa2a6d36a",
       "source_of_truth": "git",
       "status": "active",
       "systems": [
@@ -2450,6 +2450,29 @@
         "aoe2-watcher"
       ],
       "title": "Television WOLO",
+      "type": "reference"
+    },
+    {
+      "audience": [
+        "developers",
+        "operators",
+        "ai-agents"
+      ],
+      "authority": "nonfinancial-source-review-only",
+      "id": "aoe2war.app-prodn.traffic-reconstructed-display-20261128",
+      "owner": "aoe2war-web",
+      "path": "docs/TRAFFIC_RECONSTRUCTED_DISPLAY_20261128.md",
+      "review_interval_days": 7,
+      "reviewed_at": "2026-11-28",
+      "sensitivity": "restricted",
+      "sha256": "3e72fe59dd6353c2f9d0dc1dde436c898c4a61b08f1a13e3d76a59a9400142ca",
+      "source_of_truth": "git",
+      "status": "draft",
+      "systems": [
+        "app-prodn",
+        "traffic-api"
+      ],
+      "title": "Traffic reconstructed display successor, 2026-11-28",
       "type": "reference"
     },
     {
@@ -3687,7 +3710,7 @@
   "generated_at": "2026-09-05T02:38:00Z",
   "implementation_baseline": {
     "branch": "session-c/traffic-reconstructed-graph-20261128",
-    "commit": "9ff8c6d93df8bbe1fcba6f5363184c0fb97b8b4e"
+    "commit": "9d7e13a000b12a5270ef6c9d4199e3c5482cd868"
   },
   "owner": "aoe2war-web",
   "repo": "app-prodn",
