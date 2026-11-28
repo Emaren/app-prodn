@@ -2723,3 +2723,19 @@ html[data-clan-theme="crimson"] .clan-theme-toggle {
     outline-offset: 0;
   }
 }
+
+
+/* Fit the desktop composer inside the initial viewport. Scrolling the page
+   exposes more room for history without allowing the sidebar to stretch chat. */
+@media (min-width: 1280px) {
+  .clan-hall-chat-shell {
+    height: var(--clan-chat-available-height, 60dvh) !important;
+    max-height: none !important;
+    align-self: start !important;
+  }
+  .clan-hall-chat-shell > .clan-chat-viewport {
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 1 1 0 !important;
+  }
+}

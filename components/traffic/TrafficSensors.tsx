@@ -12,6 +12,8 @@ import {
   Waypoints,
 } from "lucide-react";
 
+import TrafficArrivals from "./TrafficArrivals";
+
 import type { PublicTrafficPoint } from "@/lib/publicTraffic";
 import type { TrafficBrowserInsights } from "@/lib/publicTrafficInsights";
 
@@ -241,7 +243,7 @@ export default function TrafficSensors({ points, lastPublishedDay, lagDays, insi
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="font-mono text-[10px] font-bold tracking-[0.32em] text-sky-300/80">TRAFFIC OBSERVATORY / VISITOR INTELLIGENCE</div>
-            <h2 id="traffic-intelligence-heading" className="mt-2 text-2xl font-black tracking-tight text-slate-100 sm:text-3xl">The people behind the signal.</h2>
+            <h2 id="traffic-intelligence-heading" className="sr-only">Visitor intelligence</h2>
           </div>
           <div className="rounded-full border border-sky-300/20 bg-sky-300/[0.055] px-3 py-1.5 font-mono text-[10px] tracking-widest text-sky-200">
             OBSERVED BROWSER EVIDENCE · NOT HUMAN-CERTIFIED
@@ -314,6 +316,8 @@ export default function TrafficSensors({ points, lastPublishedDay, lagDays, insi
                 </div>
               </div>
             </div>
+
+            <TrafficArrivals />
 
             <div className="rounded-[1.35rem] border border-white/[0.075] bg-black/20 px-4 py-5 sm:px-6">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-2">

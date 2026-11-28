@@ -776,7 +776,7 @@ export default function PremiumTimeSeriesChart({
             >
               <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
                 {fullDateLabel(hoveredPoint.date)}
-                {hoveredPoint.provenance === "reconstructed" ? " · RECONSTRUCTED — NOT CERTIFIED" : hoveredPoint.provenance === "published" ? " · PUBLISHED" : ""}
+                {hoveredPoint.provenance === "reconstructed" ? " · PROVISIONAL" : hoveredPoint.provenance === "published" ? " · PUBLISHED" : ""}
               </div>
 
               <div className="mt-3 space-y-2">

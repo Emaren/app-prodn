@@ -369,3 +369,6 @@ volume. Existing file:v1 attachments remain readable from the
 legacy app-root directory, so no attachment data migration is
 required before release. Storage headroom is evaluated on the
 filesystem that will actually receive new writes.
+
+## 2026-11-28 — Renaissance paired product successor (source review)
+The deployed restricted member Hall is text plus one admitted PNG/JPEG/WebP image (10 MB), not the broad legacy media API. Do not reopen the old unrestricted writer to restore features. This successor preserves remote HTTP(S) links as text, recognizes locally decoded Bing YouTube result links, fits desktop chat to available viewport, and orders presence, roster, then invitation. Unavailable capabilities are labelled honestly; no synthetic roster/presence. The loaded message count is not a lifetime post count. Local GIF bytes require animated decode, fixed image writer/reader MIME and storage reference admission, and exact HD-only SQL leaf and Hall reader admission. The existing remote media importer requires separate egress and redirect review; do not turn arbitrary URL paste into server-side network access. Restore member-scoped roster, authenticated presence and invite actions with role and privacy tests before marking these features operational. No new financial permission.
