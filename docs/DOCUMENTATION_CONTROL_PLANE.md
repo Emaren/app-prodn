@@ -19,7 +19,7 @@ Repository ID: `app-prodn`
 
 Documentation owner: `aoe2war-web`
 
-Implementation baseline: `session-c/traffic-arrivals-20261128` at `6c9c022a32fa3d7213dc589076992c472eedc5b0`
+Implementation baseline: `session-c/traffic-arrivals-20261128` at `aff32db012e9f66936bc30e1f73295c92cb83f3f`
 
 The implementation baseline identifies the code commit described by this documentation. Documentation-only commits may follow it without creating a self-referential registry hash.
 
