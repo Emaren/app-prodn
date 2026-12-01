@@ -177,7 +177,7 @@ jobs:
           gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" > "$RUNNER_TEMP/b-linux-artifact-api-v2.json"
           python3 -m json.tool "$RUNNER_TEMP/b-linux-artifact-api-v2.json" >/dev/null
       - name: Download original GitHub artifact bytes into separate verifier runner
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: b-linux-source-pinned-release-${{ github.run_id }}
           path: ${{ runner.temp }}/b-linux-exact-run-downloaded-v2
