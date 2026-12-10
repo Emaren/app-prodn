@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {executeSocialDirectEdit as run} from "../lib/socialDirectEditCore.mjs";
-const input={targetUid:"Zodiac",messageId:17,expectedBody:"Original",body:" Revised "};
+const input={targetUid:"Zodiac",messageId:17,expectedBody:"Original",expectedEditedAt:null,body:" Revised "};
 const good={status:200,body:{ok:true,messageId:17,changed:true}};
 function fixture({decision=good,actor="Emaren",sqlError,commitError=false,rollbackError=false}={}) {
   const events=[];
@@ -10,12 +10,20 @@ function fixture({decision=good,actor="Emaren",sqlError,commitError=false,rollba
 }
 test("own-text edit uses fixed operation, verified actor and expected body; success follows commit",async()=>{
   const f=fixture();assert.deepEqual(await run(f.args),good);
-  assert.deepEqual(f.events.find(e=>e[0].startsWith("SELECT"))[1],["Emaren","Zodiac",17,"Original","Revised"]);
+  assert.deepEqual(f.events.find(e=>e[0].startsWith("SELECT"))[1],["Emaren","Zodiac",17,"Original",null,"Revised"]);
   assert.deepEqual(f.events.slice(-2),[["COMMIT",undefined],["release",false]]);
 });
 test("extra actor, invalid IDs, oversized or empty text fail before DB",async()=>{
   for(const i of [{...input,actorUid:"Zodiac"},{...input,messageId:0},{...input,messageId:2147483648},{...input,body:" "},{...input,body:"x".repeat(1001)},{...input,expectedBody:null},{...input,body:"\0"}]){
     const f=fixture();assert.equal((await run({...f.args,input:i})).status,400);assert.equal(f.events.length,0);
+  }
+});
+test("exact edit version preserves submillisecond precision; truncated or malformed versions fail",async()=>{
+  const exact="2026-12-10T23:01:02.123456Z";
+  const f=fixture();assert.equal((await run({...f.args,input:{...input,expectedEditedAt:exact}})).status,200);
+  assert.equal(f.events.find(e=>e[0].startsWith("SELECT"))[1][4],exact);
+  for(const v of ["2026-12-10T23:01:02.123Z","2026-02-30T23:01:02.123456Z","bad",undefined]){
+    const g=fixture();assert.equal((await run({...g.args,input:{...input,expectedEditedAt:v}})).status,400);assert.equal(g.events.length,0);
   }
 });
 test("unsigned, invalid session and self-target never access DB",async()=>{
