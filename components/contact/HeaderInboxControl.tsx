@@ -630,7 +630,7 @@ export default function HeaderInboxControl({ buttonClassName }: HeaderInboxContr
                   scheduleTypingState(value);
                 }}
                 onInboxAction={async (action) => {
-                  if (!legacyMutationsRef.current) { setActionError("This inbox action is unavailable in the current profile."); return; }
+                  if (!legacyMutationsRef.current) { setActionError("This inbox action is unavailable in the current profile."); return false; }
                   const target = selectedTargetUidRef.current;
                   setActionError(null);
                   try {
@@ -653,6 +653,11 @@ export default function HeaderInboxControl({ buttonClassName }: HeaderInboxContr
                       throw new Error(readDetail(payload) || "Inbox action failed.");
                     }
 
+                    if (action.action === "edit_message" && (selectedTargetUidRef.current !== target ||
+                        (payload as ContactInboxPayload).activeTargetUid !== target ||
+                        !Array.isArray((payload as ContactInboxPayload).messages))) {
+                      throw new Error("Edit result could not be confirmed in this conversation.");
+                    }
                     panelRequestIdRef.current += 1;
                     const removedMessageId =
                       action.action === "delete_message" && typeof action.messageId === "number"
@@ -662,10 +667,12 @@ export default function HeaderInboxControl({ buttonClassName }: HeaderInboxContr
                       mode: "refresh",
                       removeMessageIds: removedMessageId ? [removedMessageId] : undefined,
                     });
+                    return selectedTargetUidRef.current === target;
                   } catch (actionError) {
                     if (selectedTargetUidRef.current === target) setActionError(
                       actionError instanceof Error ? actionError.message : "Inbox action failed."
                     );
+                    return false;
                   }
                 }}
                 onChallengeAction={(payload) => {

@@ -608,6 +608,7 @@ export default function ContactEmarenWorkspace({
     options?: { expectPayload?: boolean }
   ) {
     if (!legacyMutationsRef.current) throw new Error("This inbox action is unavailable in the current profile.");
+    const actionTarget = selectedTargetUidRef.current;
     const response = await fetch("/api/contact-emaren", {
       method: "PATCH",
       headers: {
@@ -632,6 +633,10 @@ export default function ContactEmarenWorkspace({
     }
 
     const nextPayload = payload as ContactInboxPayload;
+    if (action.action === "edit_message" && (selectedTargetUidRef.current !== actionTarget ||
+        nextPayload.activeTargetUid !== actionTarget || !Array.isArray(nextPayload.messages))) {
+      throw new Error("Edit result could not be confirmed in this conversation.");
+    }
     const removedMessageId =
       action.action === "delete_message" && typeof action.messageId === "number"
         ? action.messageId
@@ -960,8 +965,10 @@ export default function ContactEmarenWorkspace({
           setActionError(null);
           try {
             await performInboxAction(action);
+            return selectedTargetUidRef.current === target;
           } catch (actionError) {
             if (selectedTargetUidRef.current === target) setActionError(actionError instanceof Error ? actionError.message : "Inbox action failed.");
+            return false;
           }
         }}
         onChallengeAction={(payload) => {
