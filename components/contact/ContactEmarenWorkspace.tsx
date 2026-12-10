@@ -189,6 +189,8 @@ export default function ContactEmarenWorkspace({
   const [summaryPending, setSummaryPending] = useState(false);
   const [initialLoadSettled, setInitialLoadSettled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  useEffect(() => { setActionError(null); }, [selectedTargetUid, uid]);
   const [reactingMessageId, setReactingMessageId] = useState<number | null>(null);
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [voiceRecording, setVoiceRecording] = useState(false);
@@ -944,6 +946,7 @@ export default function ContactEmarenWorkspace({
         data={displayData}
         loading={summaryPending && !displayData ? true : pending}
         error={error}
+        actionError={actionError}
         body={body}
         sendPending={sendPending}
         mode="page"
@@ -953,11 +956,12 @@ export default function ContactEmarenWorkspace({
           scheduleTypingState(value);
         }}
         onInboxAction={async (action) => {
-          setError(null);
+          const target = selectedTargetUidRef.current;
+          setActionError(null);
           try {
             await performInboxAction(action);
           } catch (actionError) {
-            setError(actionError instanceof Error ? actionError.message : "Inbox action failed.");
+            if (selectedTargetUidRef.current === target) setActionError(actionError instanceof Error ? actionError.message : "Inbox action failed.");
           }
         }}
         onChallengeAction={(payload) => {
@@ -965,12 +969,13 @@ export default function ContactEmarenWorkspace({
         }}
         challengeActionState={challengeActionState}
         onToggleReaction={async (messageId, emoji) => {
+          const target = selectedTargetUidRef.current;
           setReactingMessageId(messageId);
-          setError(null);
+          setActionError(null);
           try {
             await performInboxAction({ action: "toggle_reaction", messageId, emoji });
           } catch (reactionError) {
-            setError(reactionError instanceof Error ? reactionError.message : "Reaction failed.");
+            if (selectedTargetUidRef.current === target) setActionError(reactionError instanceof Error ? reactionError.message : "Reaction failed.");
           } finally {
             setReactingMessageId(null);
           }

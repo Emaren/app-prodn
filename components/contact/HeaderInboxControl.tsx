@@ -150,6 +150,8 @@ export default function HeaderInboxControl({ buttonClassName }: HeaderInboxContr
   const [body, setBody] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  useEffect(() => { setActionError(null); }, [selectedTargetUid, uid]);
   const [sendPending, setSendPending] = useState(false);
   const [challengeActionState, setChallengeActionState] = useState<ContactChallengeActionState>({
     challengeId: null,
@@ -619,6 +621,7 @@ export default function HeaderInboxControl({ buttonClassName }: HeaderInboxContr
                 data={panelData ?? summary}
                 loading={loading && !(panelData ?? summary)}
                 error={error}
+                actionError={actionError}
                 body={body}
                 sendPending={sendPending}
                 mode="popover"
@@ -627,8 +630,9 @@ export default function HeaderInboxControl({ buttonClassName }: HeaderInboxContr
                   scheduleTypingState(value);
                 }}
                 onInboxAction={async (action) => {
-                  if (!legacyMutationsRef.current) { setError("This inbox action is unavailable in the current profile."); return; }
-                  setError(null);
+                  if (!legacyMutationsRef.current) { setActionError("This inbox action is unavailable in the current profile."); return; }
+                  const target = selectedTargetUidRef.current;
+                  setActionError(null);
                   try {
                     const response = await fetch("/api/contact-emaren", {
                       method: "PATCH",
@@ -659,7 +663,7 @@ export default function HeaderInboxControl({ buttonClassName }: HeaderInboxContr
                       removeMessageIds: removedMessageId ? [removedMessageId] : undefined,
                     });
                   } catch (actionError) {
-                    setError(
+                    if (selectedTargetUidRef.current === target) setActionError(
                       actionError instanceof Error ? actionError.message : "Inbox action failed."
                     );
                   }
@@ -754,7 +758,7 @@ export default function HeaderInboxControl({ buttonClassName }: HeaderInboxContr
                   }
                 }}
                 onToggleReaction={async (messageId, emoji) => {
-                  if (!legacyMutationsRef.current) { setError("Reactions are unavailable in the current profile."); return; }
+                  if (!legacyMutationsRef.current) { setActionError("Reactions are unavailable in the current profile."); return; }
                   const targetUidAtAction =
                     selectedTargetUidRef.current;
 

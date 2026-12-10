@@ -99,6 +99,7 @@ type ContactInboxPanelProps = {
   data: ContactInboxPayload | null;
   loading: boolean;
   error: string | null;
+  actionError?: string | null;
   body: string;
   sendPending: boolean;
   mode: "popover" | "page";
@@ -278,6 +279,7 @@ function formatDateDivider(value: string) {
     weekday: "short",
     month: "short",
     day: "numeric",
+    year: "numeric",
   });
 }
 
@@ -2365,6 +2367,7 @@ export default function ContactInboxPanel({
   data,
   loading,
   error,
+  actionError,
   body,
   sendPending,
   mode,
@@ -3110,7 +3113,7 @@ export default function ContactInboxPanel({
                 Loading the private line...
               </div>
             ) : error ? (
-              <div className="rounded-[1.35rem] bg-red-500/10 px-4 py-5 text-sm text-red-100 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.24)]">
+              <div role="alert" className="rounded-[1.35rem] bg-red-500/10 px-4 py-5 text-sm text-red-100 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.24)]">
                 {error}
               </div>
             ) : data?.unavailableReason ? (
@@ -3138,8 +3141,6 @@ export default function ContactInboxPanel({
                   </div>
                 ) : null}
                 {timelineRows.map((row) => {
-                  if (row.type === "date" && mode !== "page") return null;
-
                   return (
                     <div
                       key={row.key}
@@ -3269,6 +3270,9 @@ export default function ContactInboxPanel({
                 </div>
                 <button type="button" onClick={onCancelReply} className="shrink-0 text-slate-400 hover:text-white" aria-label="Cancel reply">×</button>
               </div>
+            ) : null}
+            {actionError ? (
+              <div role="alert" className="mb-2 rounded-lg border border-red-400/20 bg-red-500/10 px-3 py-2 text-xs text-red-100">{actionError}</div>
             ) : null}
             {richComposer ? (
               richComposer
