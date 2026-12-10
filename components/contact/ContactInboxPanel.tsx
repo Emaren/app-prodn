@@ -34,6 +34,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { ReactNode } from "react";
 
 import FloatingChatPanel from "@/components/chat/FloatingChatPanel";
+import { sameCalendarDay, formatDateDivider } from "@/components/contact/chatCalendar";
 import UniversalReactionPicker from "@/components/chat/UniversalReactionPicker";
 import { rememberReactionEmoji } from "@/components/chat/reactionPreference";
 import CommunityBadgePill from "@/components/contact/CommunityBadgePill";
@@ -274,21 +275,7 @@ function formatBubbleTime(value: string) {
   });
 }
 
-function formatDateDivider(value: string) {
-  return new Date(value).toLocaleDateString([], {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
-function sameCalendarDay(left: string | null, right: string | null) {
-  if (!left || !right) return false;
-  const leftDate = new Date(left);
-  const rightDate = new Date(right);
-  return leftDate.toDateString() === rightDate.toDateString();
-}
 
 const ONE_OFF_HIDDEN_BUBBLE_TIMESTAMP_MESSAGE_IDS = new Set<number>([
   3334,
