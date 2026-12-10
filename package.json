@@ -90,7 +90,7 @@
     "deepmerge-ts": "8.0.0",
     "postcss-selector-parser": "7.1.6",
     "source-map-js": "1.2.2",
-    "minimatch": "11.0.8",
+    "minimatch": "11.0.10",
     "effect": "3.22.1"
   },
   "devDependencies": {
