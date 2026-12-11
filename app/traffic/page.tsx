@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { extendTrafficDisplay, RECONSTRUCTED_AS_OF } from "@/lib/reconstructedTraffic";
 import TrafficSensors from "@/components/traffic/TrafficSensors";
 import { loadTrafficBrowserInsights } from "@/lib/publicTrafficInsights";
 import PremiumTimeSeriesChart, {
@@ -84,37 +85,50 @@ export default async function TrafficPage() {
         Date.parse(`${lastPublishedDay}T00:00:00Z`)) / 86_400_000)
     : null;
   const overdue = ageDays !== null && ageDays > 2;
+  const displayPoints = extendTrafficDisplay(points, todayUtc);
+  const reconstructed = displayPoints.filter(p => p.provenance === "reconstructed");
+  const lastDisplayedDay = displayPoints.at(-1)?.date ?? null;
 
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-[#02070d] text-white">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(16,185,129,0.12),transparent_27%),radial-gradient(circle_at_82%_0%,rgba(59,130,246,0.12),transparent_28%),radial-gradient(circle_at_50%_100%,rgba(245,158,11,0.07),transparent_38%)]" />
 
       <div className="relative mx-auto max-w-[1900px] px-3 py-5 sm:px-5 lg:px-8">
-        <section aria-label="Canonical Traffic series" className="mt-7">
+        <section aria-label="Canonical Traffic series" className="mt-0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-2 text-[11px] tracking-wide text-slate-400">
-          <span>LAST PUBLISHED UTC DAY: {lastPublishedDay ?? "UNAVAILABLE"}</span>
+          <span>LAST PUBLISHED UTC DAY: {lastPublishedDay ?? "UNAVAILABLE"} (CERTIFIED) · GRAPH THROUGH: {lastDisplayedDay ?? "UNAVAILABLE"}</span>
           <span aria-label="Original archive calculation timestamp">
             ARCHIVE SNAPSHOT CALCULATED: {archiveCalculatedAt
               ? <time dateTime={archiveCalculatedAt}>{archiveCalculatedAt.slice(0, 19).replace("T", " ")} UTC</time>
               : "UNAVAILABLE"}
           </span>
           <span className={overdue ? "font-semibold text-amber-300" : "text-slate-500"}>
-            {overdue ? "TRAFFIC ARCHIVE DELAYED — RECENT DAYS UNVERIFIED" : "COMPLETED DAILY BUCKETS ONLY"}
+            {overdue ? "Published archive delayed" : "Completed UTC days"}
           </span>
         </div>
-          <div className="mb-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.035] px-4 py-3 text-xs leading-relaxed text-slate-300">
-            <span className="font-mono font-semibold uppercase tracking-[0.16em] text-amber-200">
-              Traffic · completed UTC days only · {lastPublishedDay ?? "Not available"}
-            </span>
-            <p className="mt-1">
-              This is the original Total Traffic, Potential Humans and Confirmed Humans graph.
-              Each new UTC day appears only after its canonical session counts are
-              finalized and independently certified. Incomplete and unverified days
-              remain absent, never displayed as zero. The archive calculation
-              timestamp identifies the source snapshot, not certification of
-              any additional days.
+          <details className="mb-3 rounded-xl border border-white/10 bg-white/[0.025] px-4 py-2 text-xs leading-relaxed text-slate-400">
+            <summary className="cursor-pointer text-slate-300">
+              Data coverage and methodology
+              {reconstructed.length ? (
+                <span className="ml-2 text-slate-400">
+                  · {reconstructed.length} provisional reconstructed days
+                </span>
+              ) : null}
+            </summary>
+            <p className="mt-2">
+              Published history is unchanged. Reconstructed points use the original session-count model,
+              are awaiting independent certification and may be revised. Incomplete days and days
+              without evidence remain absent, never displayed as zero. The archive calculation
+              timestamp identifies the source snapshot, not certification.
             </p>
-          </div>
+            {reconstructed.length ? (
+              <p className="mt-2">
+                Reconstructed coverage: {reconstructed[0].date} through {reconstructed.at(-1)?.date}.
+                Native aggregate export: {RECONSTRUCTED_AS_OF}. Point provenance is shown on hover.
+                Certified replacements take precedence.
+              </p>
+            ) : null}
+          </details>
         {metricTransition ? (
           <div aria-label="Traffic metric version transition" className="mb-3 rounded-xl border border-sky-300/20 bg-sky-300/[0.035] px-4 py-3 text-xs leading-relaxed text-slate-300">
             <span className="font-semibold text-sky-200">
@@ -124,14 +138,14 @@ export default async function TrafficPage() {
               From this date, V3 counts page-bearing UTC-day session slices using a frozen day-local IP model.
               Ongoing operational sessions can contribute on successive days. Earlier values use the original
               session-start and cumulative model definition. The series are not directly comparable across
-              this boundary; missing certified days remain gaps.
+              this boundary; reconstructed legacy points retain their separate provenance.
             </p>
           </div>
         ) : null}
-        {points.length ? (
+        {displayPoints.length ? (
           <PremiumTimeSeriesChart
             title="Traffic"
-            points={points}
+            points={displayPoints}
             series={SERIES}
             variant="traffic"
             speedReadyRoute="/traffic"
@@ -154,7 +168,7 @@ export default async function TrafficPage() {
           />
         </Suspense>
 
-        {failed ? (
+        {failed && !displayPoints.length ? (
           <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-600">
             Unavailable
           </div>

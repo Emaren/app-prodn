@@ -5,13 +5,13 @@ import test from "node:test";
 const read = (path: string) =>
   readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("public Traffic chart remains unmodified and new work mounts BELOW it", () => {
+test("public Traffic chart retains its three series, sensors remain canonical", () => {
   const page = read("app/traffic/page.tsx");
   const chart = page.match(/<PremiumTimeSeriesChart[\s\S]*?\/>/)?.[0];
   assert.equal(chart, [
     '<PremiumTimeSeriesChart',
     '            title="Traffic"',
-    '            points={points}',
+    '            points={displayPoints}',
     '            series={SERIES}',
     '            variant="traffic"',
     '            speedReadyRoute="/traffic"',
@@ -76,4 +76,27 @@ test("Traffic instrumentation defaults open and uses only the canonical server-l
   assert.match(page, /async function ObservedTrafficSensors/);
   assert.doesNotMatch(page, /Promise\.allSettled/);
   assert.match(read("lib/publicTrafficInsights.ts"), /controller\.abort\(\), 16000/);
+});
+
+
+test("Traffic keeps provenance available without repeated warning banners", () => {
+  const page = read("app/traffic/page.tsx");
+  const sensors = read("components/traffic/TrafficSensors.tsx");
+  const chart = read("components/observatory/PremiumTimeSeriesChart.tsx");
+  assert.match(page, /<details[\s\S]*?Data coverage and methodology[\s\S]*?provisional reconstructed days[\s\S]*?awaiting independent certification[\s\S]*?Certified replacements take precedence[\s\S]*?<\/details>/);
+  assert.match(page, /Published archive delayed/);
+  assert.doesNotMatch(page, /RECONSTRUCTED — NOT CERTIFIED|CERTIFICATION DELAYED —/);
+  assert.match(chart, /hoveredPoint\.provenance === "reconstructed" \? " · RECONSTRUCTED \/ PROVISIONAL"/);
+  assert.match(sensors, /Visitor insights/);
+  assert.doesNotMatch(sensors, /The people behind the signal/);
+});
+
+
+test("country ranks show real aggregate counts and decorative flags, not simulated arrivals", () => {
+  const component = read("components/traffic/TrafficSensors.tsx");
+  assert.match(component, /Last 7 completed UTC days · browser IDs/);
+  assert.match(component, /flagEmojiForCountryRegion\(row\.name\)/);
+  assert.match(component, /country\.observedBrowserIds \?\? country\.uniqueBrowserIds/);
+  assert.match(component, /row\.smallCohort \? "1–4" : compact\(row\.amount\)/);
+  assert.doesNotMatch(component, /recentVisitors|Math\.random|setInterval|traffic_browser_events/);
 });

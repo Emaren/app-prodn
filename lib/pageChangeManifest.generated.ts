@@ -45,7 +45,7 @@ export const PAGE_CHANGE_MANIFEST = [
   {
     href: "/clans",
     label: "Clans",
-    version: "src-9e26db74ec22c681ae07",
+    version: "src-f522e612379497d9956d",
   },
   {
     href: "/academy",
@@ -75,7 +75,7 @@ export const PAGE_CHANGE_MANIFEST = [
   {
     href: "/radio",
     label: "Radio WOLO",
-    version: "src-749bb9ec4c811cde2466",
+    version: "src-a5f0f806f6ae104b5a60",
   },
   {
     href: "/workshop",
@@ -95,7 +95,7 @@ export const PAGE_CHANGE_MANIFEST = [
   {
     href: "/traffic",
     label: "Traffic Observatory",
-    version: "src-e5f412206a3d398788d5",
+    version: "src-7380c12e5502a1f505c4",
   },
   {
     href: "/kingdom-forge",

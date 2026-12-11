@@ -23,6 +23,7 @@ export type ObservatorySeries = {
 };
 
 export type ObservatoryPoint = {
+  provenance?: "published" | "reconstructed";
   metricVersion?: "v3-utc-day-slice";
   date: string;
   values: Record<string, number | null>;
@@ -543,10 +544,10 @@ export default function PremiumTimeSeriesChart({
 
       {variant === "traffic" ? (
         <p className="relative px-5 pb-3 text-xs text-slate-400 sm:px-8" aria-live="polite">
-          Calendar-day scale ending at the most recent certified UTC report.
+          Calendar-day scale ending at the most recent displayed UTC report.
           {trafficGapDays > 0
-            ? ` ${trafficGapDays} uncertified UTC day${trafficGapDays === 1 ? "" : "s"} within this range; curves break at each gap, never counted as zero.`
-            : " No missing UTC days between the visible certified reports."}
+            ? ` ${trafficGapDays} missing UTC day${trafficGapDays === 1 ? "" : "s"} within this range; curves break at each gap, never counted as zero.`
+            : " No missing UTC days between the visible reports."}
         </p>
       ) : null}
 
@@ -775,6 +776,7 @@ export default function PremiumTimeSeriesChart({
             >
               <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
                 {fullDateLabel(hoveredPoint.date)}
+                {hoveredPoint.provenance === "reconstructed" ? " · RECONSTRUCTED / PROVISIONAL" : hoveredPoint.provenance === "published" ? " · PUBLISHED" : ""}
               </div>
 
               <div className="mt-3 space-y-2">

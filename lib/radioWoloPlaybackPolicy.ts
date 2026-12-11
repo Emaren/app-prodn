@@ -49,3 +49,10 @@ export function radioWoloRequiresForegroundTeardown(
     maxTouchPoints > 1
   );
 }
+
+/** Only NotAllowedError is a browser activation denial. Never expose raw
+ * browser/network error details or mistake unavailable media for autoplay. */
+export function radioWoloPlaybackFailure(caught: unknown): "blocked" | "media" {
+  return caught !== null && typeof caught === "object" &&
+    "name" in caught && caught.name === "NotAllowedError" ? "blocked" : "media";
+}

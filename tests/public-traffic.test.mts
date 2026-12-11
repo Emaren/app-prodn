@@ -170,9 +170,12 @@ test("invalid/missing archive calculation is unavailable, not inferred from toda
   }
 });
 
-test("original Traffic page displays two distinct source stamps without backfilling",()=>{
+test("original Traffic page distinguishes certified and reconstructed coverage and source stamps",()=>{
   const s=readFileSync("app/traffic/page.tsx","utf8");
   assert.match(s,/LAST PUBLISHED UTC DAY:/);
+  assert.match(s,/\(CERTIFIED\)/);
+  assert.match(s,/GRAPH THROUGH:/);
+  assert.match(s,/provisional reconstructed days/);
   assert.match(s,/ARCHIVE SNAPSHOT CALCULATED:/);
   assert.match(s,/archiveCalculatedAt = report\.archiveCalculatedAt/);
   assert.match(s,/timestamp identifies the source snapshot, not certification/);

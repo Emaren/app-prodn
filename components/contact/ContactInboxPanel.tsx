@@ -34,6 +34,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { ReactNode } from "react";
 
 import FloatingChatPanel from "@/components/chat/FloatingChatPanel";
+import { sameCalendarDay, formatDateDivider } from "@/components/contact/chatCalendar";
 import UniversalReactionPicker from "@/components/chat/UniversalReactionPicker";
 import { rememberReactionEmoji } from "@/components/chat/reactionPreference";
 import CommunityBadgePill from "@/components/contact/CommunityBadgePill";
@@ -99,13 +100,14 @@ type ContactInboxPanelProps = {
   data: ContactInboxPayload | null;
   loading: boolean;
   error: string | null;
+  actionError?: string | null;
   body: string;
   sendPending: boolean;
   mode: "popover" | "page";
   onBodyChange: (value: string) => void;
   onSend: () => void;
   onSelectConversation: (targetUid: string) => void;
-  onInboxAction: (action: Record<string, unknown>) => void;
+  onInboxAction: (action: Record<string, unknown>) => void | Promise<boolean>;
   onChallengeAction?: (payload: {
     challengeId: number;
     action: ContactChallengeActionKind;
@@ -273,20 +275,7 @@ function formatBubbleTime(value: string) {
   });
 }
 
-function formatDateDivider(value: string) {
-  return new Date(value).toLocaleDateString([], {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-}
 
-function sameCalendarDay(left: string | null, right: string | null) {
-  if (!left || !right) return false;
-  const leftDate = new Date(left);
-  const rightDate = new Date(right);
-  return leftDate.toDateString() === rightDate.toDateString();
-}
 
 const ONE_OFF_HIDDEN_BUBBLE_TIMESTAMP_MESSAGE_IDS = new Set<number>([
   3334,
@@ -1181,7 +1170,7 @@ function HonorActions({
 }: {
   message: ContactInboxMessage;
   viewerIsAdmin: boolean;
-  onInboxAction: (action: Record<string, unknown>) => void;
+  onInboxAction: (action: Record<string, unknown>) => void | Promise<boolean>;
 }) {
   if (viewerIsAdmin) {
     return null;
@@ -1715,7 +1704,7 @@ function TextMessageBubble({
   viewMode: ChatViewMode;
   showMeta: boolean;
   showReceipt: boolean;
-  onInboxAction: (action: Record<string, unknown>) => void;
+  onInboxAction: (action: Record<string, unknown>) => void | Promise<boolean>;
   onToggleReaction?: (messageId: number, emoji: string) => void;
   reactingMessageId?: number | null;
   onReply?: (message: ContactTextMessage) => void;
@@ -1744,6 +1733,10 @@ function TextMessageBubble({
   const compactChallengeNotice = message.body ? challengeNoticeTone(summarizeChallengeInboxMessage(message.body)) : null;
   const featureRequest = parseFeatureRequestInboxMessage(message.body);
   const marketplaceMessage = parseMarketplaceInboxMessage(message.body);
+  const [editDraft, setEditDraft] = useState<string | null>(null);
+  const [editPending, setEditPending] = useState(false);
+  const [editFailed, setEditFailed] = useState(false);
+  const editBusyRef = useRef(false);
   const [trayPinnedOpen, setTrayPinnedOpen] = useState(false);
   const [reactionMoreOpen, setReactionMoreOpen] = useState(false);
   const [attachmentPreviewFailed, setAttachmentPreviewFailed] = useState(false);
@@ -1831,16 +1824,30 @@ function TextMessageBubble({
   }
 
   function handleEditMessage() {
-    const nextBody = window.prompt("Edit private message", message.body);
-    if (nextBody === null) {
-      return;
-    }
-    onInboxAction({
-      action: "edit_message",
-      messageId: message.messageId,
-      body: nextBody,
-    });
+    setEditDraft(current => current ?? message.body);
+    setEditFailed(false);
     setTrayPinnedOpen(false);
+  }
+
+  async function saveEditMessage() {
+    if (editDraft === null || editBusyRef.current) return;
+    editBusyRef.current = true;
+    setEditPending(true);
+    setEditFailed(false);
+    try {
+      const saved = await onInboxAction({
+        action: "edit_message",
+        messageId: message.messageId,
+        body: editDraft,
+      });
+      if (saved === true) setEditDraft(null);
+      else setEditFailed(true);
+    } catch {
+      setEditFailed(true);
+    } finally {
+      editBusyRef.current = false;
+      setEditPending(false);
+    }
   }
 
   function handleDeleteMessage() {
@@ -2038,7 +2045,21 @@ function TextMessageBubble({
                 </div>
               </div>
             ) : null}
-            {message.body ? (
+            {editDraft !== null ? (
+              <div className="space-y-2" onClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}>
+                <textarea aria-label="Edit private message" value={editDraft}
+                  maxLength={DIRECT_MESSAGE_MAX_CHARS} disabled={editPending}
+                  onChange={event => setEditDraft(event.target.value)}
+                  className="min-h-20 w-full rounded-lg border border-white/20 bg-slate-950/70 p-2 text-sm text-white" />
+                {editFailed ? <div role="alert" className="text-xs text-rose-200">Edit not saved. Your changes are still here.</div> : null}
+                <div className="flex gap-2">
+                  <button type="button" disabled={editPending || (!editDraft.trim() && !message.attachment)}
+                    onClick={() => void saveEditMessage()} className="rounded-lg bg-amber-300 px-3 py-1 text-xs font-semibold text-slate-950 disabled:opacity-50">{editPending ? "Saving…" : "Save edit"}</button>
+                  <button type="button" disabled={editPending} onClick={() => { setEditDraft(null); setEditFailed(false); }}
+                    className="rounded-lg border border-white/20 px-3 py-1 text-xs disabled:opacity-50">Cancel</button>
+                </div>
+              </div>
+            ) : message.body ? (
               <div
                 className={`relative whitespace-pre-wrap text-sm leading-6 [overflow-wrap:anywhere] ${messageBodyViewportClass}`}
               >
@@ -2277,7 +2298,7 @@ function HonorEventCard({
   message: Exclude<ContactInboxMessage, { kind: "text" }>;
   viewerUid: string;
   viewerIsAdmin: boolean;
-  onInboxAction: (action: Record<string, unknown>) => void;
+  onInboxAction: (action: Record<string, unknown>) => void | Promise<boolean>;
 }) {
   const isViewer = message.sender.uid === viewerUid;
   const honorTitle =
@@ -2365,6 +2386,7 @@ export default function ContactInboxPanel({
   data,
   loading,
   error,
+  actionError,
   body,
   sendPending,
   mode,
@@ -3110,7 +3132,7 @@ export default function ContactInboxPanel({
                 Loading the private line...
               </div>
             ) : error ? (
-              <div className="rounded-[1.35rem] bg-red-500/10 px-4 py-5 text-sm text-red-100 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.24)]">
+              <div role="alert" className="rounded-[1.35rem] bg-red-500/10 px-4 py-5 text-sm text-red-100 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.24)]">
                 {error}
               </div>
             ) : data?.unavailableReason ? (
@@ -3138,8 +3160,6 @@ export default function ContactInboxPanel({
                   </div>
                 ) : null}
                 {timelineRows.map((row) => {
-                  if (row.type === "date" && mode !== "page") return null;
-
                   return (
                     <div
                       key={row.key}
@@ -3269,6 +3289,9 @@ export default function ContactInboxPanel({
                 </div>
                 <button type="button" onClick={onCancelReply} className="shrink-0 text-slate-400 hover:text-white" aria-label="Cancel reply">×</button>
               </div>
+            ) : null}
+            {actionError ? (
+              <div role="alert" className="mb-2 rounded-lg border border-red-400/20 bg-red-500/10 px-3 py-2 text-xs text-red-100">{actionError}</div>
             ) : null}
             {richComposer ? (
               richComposer

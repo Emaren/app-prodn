@@ -3,6 +3,10 @@ import {
   NextResponse,
 } from "next/server";
 
+import { readRadioFeedbackIngress } from "@/lib/radioWoloFeedbackIngress";
+import { isNonfinancialPublicReadProfile } from "@/lib/nonfinancialPublicReadProfile";
+import { radioFeedbackHoldPayload } from "@/lib/radioWoloRestrictedReadHold";
+
 import {
   getPrisma,
 } from "@/lib/prisma";
@@ -141,6 +145,16 @@ async function resolveUser(
 export async function GET(
   request: NextRequest,
 ) {
+  // Never pass a track-bound read to the legacy unbound rating lookup.
+  // The restricted profile has no admitted feedback reader.
+  if (isNonfinancialPublicReadProfile() ||
+      request.nextUrl.searchParams.has("expectedAssetPublicId") ||
+      request.nextUrl.searchParams.has("expectedStationStartedAt")) {
+    return NextResponse.json(radioFeedbackHoldPayload(), {
+      status: 503, headers: NO_STORE_HEADERS,
+    });
+  }
+
   const listenerId =
     request.nextUrl.searchParams.get(
       "listenerId",
@@ -250,17 +264,26 @@ export async function GET(
 export async function POST(
   request: NextRequest,
 ) {
-  const payload =
-    (await request.json().catch(
-      () => ({}),
-    )) as {
-      listenerId?: unknown;
-      event?: unknown;
-      rating?: unknown;
-      interaction?: unknown;
-      trafficVisitorId?: unknown;
-      trafficSessionId?: unknown;
-    };
+  const ingress = await readRadioFeedbackIngress(request);
+  if (!ingress.ok) {
+    return NextResponse.json(
+      { detail: ingress.error },
+      { status: ingress.status, headers: NO_STORE_HEADERS },
+    );
+  }
+  const payload = ingress.value;
+
+  // The existing legacy writer resolves the track independently of the
+  // client binding. Reject bound requests, even outside the restricted
+  // profile, until an atomic bound writer is actually admitted.
+  if (isNonfinancialPublicReadProfile() ||
+      Object.hasOwn(payload, "expectedAssetPublicId") ||
+      Object.hasOwn(payload, "expectedStationStartedAt")) {
+    return NextResponse.json(radioFeedbackHoldPayload(), {
+      status: 503, headers: NO_STORE_HEADERS,
+    });
+  }
+
 
   if (
     requestIsSynthetic(

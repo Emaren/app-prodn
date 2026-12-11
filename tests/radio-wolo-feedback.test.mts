@@ -285,12 +285,12 @@ test(
 
     assert.match(
       hook,
-      /!input\.ratingEnabled\s*\|\|\s*!listenerId\s*\|\|\s*!input\.trackKey/,
+      /!input\.ratingEnabled\s*\|\|\s*!ratingActorKey\s*\|\|\s*!listenerId\s*\|\|\s*!assetPublicId\s*\|\|\s*!stationStartedAt/,
     );
 
     assert.match(
       hook,
-      /input\.ratingEnabled,\s*input\.trackKey,\s*listenerId/,
+      /input\.ratingEnabled,\s*ratingActorKey,\s*listenerId,\s*assetPublicId,\s*stationStartedAt/,
     );
   },
 );

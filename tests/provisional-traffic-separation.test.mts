@@ -98,14 +98,16 @@ test("source fetch is exactly GET-only 3331 observational rail, requires same ca
   }
 });
 
-test("page renders one canonical Traffic chart without an observational substitute", () => {
+test("public page renders one original Traffic chart with explicit reconstruction", () => {
   const page=readFileSync("app/traffic/page.tsx","utf8");
   assert.match(page,/loadPublicTraffic\(\)/);
   assert.match(page,/Canonical Traffic series/);
-  assert.match(page,/Incomplete and unverified days/);
+  assert.match(page,/provisional reconstructed days/);
+  assert.match(page,/points=\{displayPoints\}/);
   assert.match(page,/points=\{points\}/);
   assert.match(page,/series=\{SERIES\}/);
   assert.doesNotMatch(page,/RecentObservedActivity|ObservedDailyTraffic|ProvisionalDailyTraffic/);
-  assert.doesNotMatch(page,/Current project activity|Recent observations/);
+  assert.doesNotMatch(page,/ProvisionalActivity|loadProvisionalTraffic|qualifying IPs/i);
+  assert.ok(page.indexOf('aria-label="Canonical Traffic series"') < page.indexOf("<ObservedTrafficSensors"));
   assert.equal((page.match(/<PremiumTimeSeriesChart/g) || []).length,1);
 });
