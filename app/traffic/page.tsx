@@ -103,26 +103,32 @@ export default async function TrafficPage() {
               : "UNAVAILABLE"}
           </span>
           <span className={overdue ? "font-semibold text-amber-300" : "text-slate-500"}>
-            {overdue ? "CERTIFICATION DELAYED — RECONSTRUCTION LABELLED BELOW" : "COMPLETED DAILY BUCKETS ONLY"}
+            {overdue ? "Published archive delayed" : "Completed UTC days"}
           </span>
         </div>
-          <div className="mb-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.035] px-4 py-3 text-xs leading-relaxed text-slate-300">
-            <span className="font-mono font-semibold uppercase tracking-[0.16em] text-amber-200">
-              Traffic · completed UTC days only · {lastDisplayedDay ?? "Not available"}
-            </span>
-            <p className="mt-1">
-              This is the original Total Traffic, Potential Humans and Confirmed Humans graph.
+          <details className="mb-3 rounded-xl border border-white/10 bg-white/[0.025] px-4 py-2 text-xs leading-relaxed text-slate-400">
+            <summary className="cursor-pointer text-slate-300">
+              Data coverage and methodology
+              {reconstructed.length ? (
+                <span className="ml-2 text-slate-400">
+                  · {reconstructed.length} provisional reconstructed days
+                </span>
+              ) : null}
+            </summary>
+            <p className="mt-2">
               Published history is unchanged. Reconstructed points use the original session-count model,
-              but are not independently certified and may be revised. Incomplete days and days
+              are awaiting independent certification and may be revised. Incomplete days and days
               without evidence remain absent, never displayed as zero. The archive calculation
               timestamp identifies the source snapshot, not certification.
             </p>
-          </div>
-        {reconstructed.length ? (
-          <div role="note" className="mb-3 rounded-xl border border-amber-300/30 bg-amber-300/[0.05] px-4 py-3 text-xs text-amber-100">
-            RECONSTRUCTED — NOT CERTIFIED: {reconstructed.length} days, {reconstructed[0].date} through {reconstructed.at(-1)?.date}. Native aggregate export: {RECONSTRUCTED_AS_OF}. Each reconstructed point is labelled on hover. Certified replacements take precedence.
-          </div>
-        ) : null}
+            {reconstructed.length ? (
+              <p className="mt-2">
+                Reconstructed coverage: {reconstructed[0].date} through {reconstructed.at(-1)?.date}.
+                Native aggregate export: {RECONSTRUCTED_AS_OF}. Point provenance is shown on hover.
+                Certified replacements take precedence.
+              </p>
+            ) : null}
+          </details>
         {metricTransition ? (
           <div aria-label="Traffic metric version transition" className="mb-3 rounded-xl border border-sky-300/20 bg-sky-300/[0.035] px-4 py-3 text-xs leading-relaxed text-slate-300">
             <span className="font-semibold text-sky-200">

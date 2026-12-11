@@ -241,7 +241,7 @@ export default function TrafficSensors({ points, lastPublishedDay, lagDays, insi
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="font-mono text-[10px] font-bold tracking-[0.32em] text-sky-300/80">TRAFFIC OBSERVATORY / VISITOR INTELLIGENCE</div>
-            <h2 id="traffic-intelligence-heading" className="mt-2 text-2xl font-black tracking-tight text-slate-100 sm:text-3xl">The people behind the signal.</h2>
+            <h2 id="traffic-intelligence-heading" className="mt-2 text-2xl font-black tracking-tight text-slate-100 sm:text-3xl">Visitor insights</h2>
           </div>
           <div className="rounded-full border border-sky-300/20 bg-sky-300/[0.055] px-3 py-1.5 font-mono text-[10px] tracking-widest text-sky-200">
             OBSERVED BROWSER EVIDENCE · NOT HUMAN-CERTIFIED

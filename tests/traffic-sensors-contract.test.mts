@@ -77,3 +77,16 @@ test("Traffic instrumentation defaults open and uses only the canonical server-l
   assert.doesNotMatch(page, /Promise\.allSettled/);
   assert.match(read("lib/publicTrafficInsights.ts"), /controller\.abort\(\), 16000/);
 });
+
+
+test("Traffic keeps provenance available without repeated warning banners", () => {
+  const page = read("app/traffic/page.tsx");
+  const sensors = read("components/traffic/TrafficSensors.tsx");
+  const chart = read("components/observatory/PremiumTimeSeriesChart.tsx");
+  assert.match(page, /<details[\s\S]*?Data coverage and methodology[\s\S]*?provisional reconstructed days[\s\S]*?awaiting independent certification[\s\S]*?Certified replacements take precedence[\s\S]*?<\/details>/);
+  assert.match(page, /Published archive delayed/);
+  assert.doesNotMatch(page, /RECONSTRUCTED — NOT CERTIFIED|CERTIFICATION DELAYED —/);
+  assert.match(chart, /hoveredPoint\.provenance === "reconstructed" \? " · RECONSTRUCTED \/ PROVISIONAL"/);
+  assert.match(sensors, /Visitor insights/);
+  assert.doesNotMatch(sensors, /The people behind the signal/);
+});

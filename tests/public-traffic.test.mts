@@ -175,7 +175,7 @@ test("original Traffic page distinguishes certified and reconstructed coverage a
   assert.match(s,/LAST PUBLISHED UTC DAY:/);
   assert.match(s,/\(CERTIFIED\)/);
   assert.match(s,/GRAPH THROUGH:/);
-  assert.match(s,/RECONSTRUCTED — NOT CERTIFIED/);
+  assert.match(s,/provisional reconstructed days/);
   assert.match(s,/ARCHIVE SNAPSHOT CALCULATED:/);
   assert.match(s,/archiveCalculatedAt = report\.archiveCalculatedAt/);
   assert.match(s,/timestamp identifies the source snapshot, not certification/);

@@ -102,7 +102,7 @@ test("public page renders one original Traffic chart with explicit reconstructio
   const page=readFileSync("app/traffic/page.tsx","utf8");
   assert.match(page,/loadPublicTraffic\(\)/);
   assert.match(page,/Canonical Traffic series/);
-  assert.match(page,/RECONSTRUCTED — NOT CERTIFIED/);
+  assert.match(page,/provisional reconstructed days/);
   assert.match(page,/points=\{displayPoints\}/);
   assert.match(page,/points=\{points\}/);
   assert.match(page,/series=\{SERIES\}/);
