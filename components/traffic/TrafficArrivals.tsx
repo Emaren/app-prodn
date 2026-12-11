@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { countryFlag, countryName, normalizeTrafficArrivals, type TrafficArrivalsSnapshot } from "@/lib/trafficArrivals";
+import { acceptTrafficArrivalProgress, countryFlag, countryName, normalizeTrafficArrivals, type TrafficArrivalsSnapshot } from "@/lib/trafficArrivals";
 
 function countryGradient(code: string) {
   const hue = (code.charCodeAt(0) * 31 + code.charCodeAt(1) * 17) % 360;
@@ -12,6 +12,7 @@ export default function TrafficArrivals() {
   const [online, setOnline] = useState(false);
   const reduced = useReducedMotion();
   useEffect(() => {
+    let accepted: TrafficArrivalsSnapshot | null = null;
     let stopped = false, pending: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
     const run = async () => {
@@ -23,8 +24,8 @@ export default function TrafficArrivals() {
         if (!result.ok) throw new Error("Unavailable");
         const next = normalizeTrafficArrivals(await result.json());
         if (!stopped) {
-          setSnapshot(previous => previous && (next.counter < previous.counter ||
-            Date.parse(next.generatedAt) < Date.parse(previous.generatedAt)) ? previous : next);
+          accepted = acceptTrafficArrivalProgress(accepted, next);
+          setSnapshot(accepted);
           setOnline(true);
         }
       } catch { if (!stopped) setOnline(false); }

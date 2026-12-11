@@ -39,3 +39,11 @@ export function normalizeTrafficArrivals(raw: unknown, now = Date.now()): Traffi
       (rows.length > 0 && rows[0].sequence !== counter) || (counter > 0 && rows.length === 0)) throw new Error("Invalid arrival order");
   return { schema: 1, project: "aoe2hdbets", generatedAt: p.generatedAt, counter, rows };
 }
+
+/** A stale or regressed feed must never mark cached rows as current. */
+export function acceptTrafficArrivalProgress(previous: TrafficArrivalsSnapshot | null, next: TrafficArrivalsSnapshot): TrafficArrivalsSnapshot {
+  if (previous && (next.counter < previous.counter || Date.parse(next.generatedAt) < Date.parse(previous.generatedAt))) {
+    throw new Error("Regressed arrival feed");
+  }
+  return next;
+}

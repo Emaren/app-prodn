@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countryFlag, countryName, normalizeTrafficArrivals } from "../lib/trafficArrivals.ts";
+import { acceptTrafficArrivalProgress, countryFlag, countryName, normalizeTrafficArrivals } from "../lib/trafficArrivals.ts";
 const now=Date.parse("2026-11-28T23:00:00Z");
 type MutableRow = Record<string, unknown>;
 type MutableFeed = {schema:number;project:string;generatedAt:string;counter:number;rows:MutableRow[]};
@@ -20,3 +20,15 @@ test("no leakage, duplicate rows, invalid geography, false counters or stale pub
   ]) {const p=valid();edit(p);assert.throws(()=>normalizeTrafficArrivals(p,now));}
 });
 test("empty starts at zero; missing data is never zero",()=>{assert.equal(normalizeTrafficArrivals({...valid(),counter:0,rows:[]},now).counter,0);assert.throws(()=>normalizeTrafficArrivals(null,now));assert.throws(()=>normalizeTrafficArrivals({...valid(),rows:[]},now));});
+
+test("regressed snapshots cannot mark the retained arrival feed current",()=>{
+  const prior=normalizeTrafficArrivals(valid(),now);
+  assert.equal(acceptTrafficArrivalProgress(null,prior),prior);
+  assert.equal(acceptTrafficArrivalProgress(prior,prior),prior);
+  const lower=normalizeTrafficArrivals({...valid(),counter:41,rows:[{sequence:41,countryCode:"US",visits:null}]},now);
+  const older=normalizeTrafficArrivals({...valid(),generatedAt:new Date(now-1000).toISOString()},now);
+  assert.throws(()=>acceptTrafficArrivalProgress(prior,lower),/Regressed/);
+  assert.throws(()=>acceptTrafficArrivalProgress(prior,older),/Regressed/);
+  const higher=normalizeTrafficArrivals({...valid(),counter:43,rows:[{sequence:43,countryCode:"CA",visits:1}]},now);
+  assert.equal(acceptTrafficArrivalProgress(prior,higher),higher);
+});
