@@ -53,7 +53,7 @@ function packageVersion(name){
  return JSON.parse(fs.readFileSync(p,"utf8")).version;
 }
 async function main(){
- if(packageVersion("minimatch")!=="11.0.1"||packageVersion("glob")!=="14.0.2")
+ if(packageVersion("minimatch")!=="11.0.10"||packageVersion("glob")!=="14.0.6")
   throw Error("SECURE_DEPENDENCY_VERSIONS_NOT_EXACT");
  const mm=await import(pathToFileURL(path.join(root,"node_modules/minimatch/dist/esm/index.js")).href);
  if(typeof mm.minimatch!=="function"||typeof mm.Minimatch!=="function"||"default" in mm)
@@ -84,7 +84,7 @@ async function main(){
   const now=fs.readFileSync(path.join(root,"node_modules",spec.path),"utf8");
   if(rewrite(now,spec).changed)throw Error("ESLINT_COMPAT_NOT_DURABLE");
  }
- console.log("PASS:R25_MINIMATCH_11_0_1_TWO_IMPORTER_COMPAT",updates.map(u=>({path:path.relative(root,u.filename),changed:u.changed})));
+ console.log("PASS:R25_MINIMATCH_11_0_10_TWO_IMPORTER_COMPAT",updates.map(u=>({path:path.relative(root,u.filename),changed:u.changed})));
 }
 if(require.main===module)main().catch(e=>{console.error("HOLD:R25_ESLINT_MINIMATCH_COMPAT",e.stack||e);process.exitCode=2;});
 module.exports={rewrite,specs};
