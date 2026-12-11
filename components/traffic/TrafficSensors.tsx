@@ -14,6 +14,7 @@ import {
 
 import type { PublicTrafficPoint } from "@/lib/publicTraffic";
 import type { TrafficBrowserInsights } from "@/lib/publicTrafficInsights";
+import { flagEmojiForCountryRegion } from "@/lib/countryRegionFlags";
 
 type Props = {
   points: PublicTrafficPoint[];
@@ -35,7 +36,7 @@ const originalSeal = {
 const visitorExhibits = [
   {
     title: "TOP FIVE COUNTRIES",
-    subtitle: "Up to five countries · observed browser IDs",
+    subtitle: "Last 7 completed UTC days · browser IDs",
     label: "Geographic ranking",
     Icon: Globe2,
     color: "text-sky-300",
@@ -152,8 +153,13 @@ function VisitorInsightCard({
         ) : hasData ? (
           <ol className="space-y-2">
             {rows.map((row, index) => (
-              <li key={row.name} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate text-slate-200" title={row.name}>{index + 1}. {row.name}</span>
+              <li key={row.name} className="flex items-center justify-between gap-3 text-sm">
+                <span className="flex min-w-0 items-center gap-2 text-slate-200" title={row.name}>
+                  {title === "TOP FIVE COUNTRIES" ? (
+                    <span aria-hidden="true" className="shrink-0 text-3xl leading-none">{flagEmojiForCountryRegion(row.name)}</span>
+                  ) : <span aria-hidden="true" className="shrink-0 text-slate-400">{index + 1}.</span>}
+                  <span className="truncate">{row.name}</span>
+                </span>
                 <span className="shrink-0 font-mono text-sky-200 tabular-nums" aria-label={row.smallCohort ? "Exact small-cohort count not yet available" : undefined}>
                   {row.smallCohort ? "1–4" : compact(row.amount)}
                 </span>

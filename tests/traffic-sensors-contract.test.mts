@@ -90,3 +90,13 @@ test("Traffic keeps provenance available without repeated warning banners", () =
   assert.match(sensors, /Visitor insights/);
   assert.doesNotMatch(sensors, /The people behind the signal/);
 });
+
+
+test("country ranks show real aggregate counts and decorative flags, not simulated arrivals", () => {
+  const component = read("components/traffic/TrafficSensors.tsx");
+  assert.match(component, /Last 7 completed UTC days · browser IDs/);
+  assert.match(component, /flagEmojiForCountryRegion\(row\.name\)/);
+  assert.match(component, /country\.observedBrowserIds \?\? country\.uniqueBrowserIds/);
+  assert.match(component, /row\.smallCohort \? "1–4" : compact\(row\.amount\)/);
+  assert.doesNotMatch(component, /recentVisitors|Math\.random|setInterval|traffic_browser_events/);
+});
