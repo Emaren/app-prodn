@@ -8,15 +8,16 @@ import inventory from "../config/kingdom-index-inventory.json" with { type:"json
 import renaissance from "../config/renaissance-campaign.json" with { type:"json" };
 
 const indexed = publicIndex.map(row=>row.href);
-test("all 166 exact page templates and 295 handler templates match Git HEAD",()=>{
+test("all 166 exact page templates and 296 handler templates match Git HEAD",()=>{
   const actual=census(withRestrictedReadOnlyGitHead(() => gitHeadPaths()),indexed);
   assert.deepEqual(compareCensus(inventory,actual),{
     pageTemplates:166,adminTemplates:45,dynamicTemplates:20,publicIndexTemplates:88,
-    excludedStaticTemplates:13,routeHandlerTemplates:295,apiHandlerTemplates:292,nonApiHandlerTemplates:3
+    excludedStaticTemplates:13,routeHandlerTemplates:296,apiHandlerTemplates:293,nonApiHandlerTemplates:3
   });
   assert.deepEqual(inventory.pages.map(p=>p.href).filter(h=>indexed.includes(h)).sort(),[...indexed].sort());
   assert.equal(inventory.pages.filter(p=>p.assurance!=="unverified").length,0);
   assert.equal(inventory.handlers.filter(h=>h.ownership!=="unassigned").length,0);
+  assert.equal(inventory.handlers.filter(h=>h.entrypoint==="app/api/traffic/arrivals/route.ts"&&h.scope==="api").length,1);
 });
 test("seven Renaissance phases assign each canonical template exactly once",()=>{
   const phases=renaissance.phases.flatMap(p=>p.routes);

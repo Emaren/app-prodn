@@ -45,7 +45,7 @@ export const PAGE_CHANGE_MANIFEST = [
   {
     href: "/clans",
     label: "Clans",
-    version: "src-f522e612379497d9956d",
+    version: "src-28d261d359bcb17098cc",
   },
   {
     href: "/academy",
@@ -95,7 +95,7 @@ export const PAGE_CHANGE_MANIFEST = [
   {
     href: "/traffic",
     label: "Traffic Observatory",
-    version: "src-82a83e7616b0919bf15a",
+    version: "src-b2d18ee921451e607515",
   },
   {
     href: "/kingdom-forge",

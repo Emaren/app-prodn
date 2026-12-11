@@ -19,7 +19,7 @@ Repository ID: `app-prodn`
 
 Documentation owner: `aoe2war-web`
 
-Implementation baseline: `session-c/traffic-seamless-graph-20261128` at `303c5651d14f8bcdbb74b7b3037d2013626c1203`
+Implementation baseline: `session-c/traffic-arrivals-20261128` at `8e1ff9dc8eb617dab19c6fb3d8ff46e89ba41522`
 
 The implementation baseline identifies the code commit described by this documentation. Documentation-only commits may follow it without creating a self-referential registry hash.
 

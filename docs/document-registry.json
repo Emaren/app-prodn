@@ -594,7 +594,7 @@
       "review_interval_days": 90,
       "reviewed_at": "2026-11-21",
       "sensitivity": "internal",
-      "sha256": "52ba89a10a06f3e06347a3d17edf283f9cb16da9f14fdfb3900dbdecafba8be3",
+      "sha256": "0583303d11645be1f0e009548b38a058031c038be8508fb6235903372881c416",
       "source_of_truth": "git",
       "status": "active",
       "systems": [
@@ -707,7 +707,7 @@
       "review_interval_days": 0,
       "reviewed_at": "2026-07-26",
       "sensitivity": "internal",
-      "sha256": "2bcd388a4ec7969612bcea74bbb0b7350e08781ef3290cf8e84dd1e2ab59d52b",
+      "sha256": "02a872ebbf06a5ef18853b2a6381548d8a6da2d2a96e906f9e5909d54d12c44b",
       "source_of_truth": "generated",
       "status": "generated",
       "systems": [
@@ -1649,7 +1649,7 @@
       "review_interval_days": 30,
       "reviewed_at": "2026-11-21",
       "sensitivity": "internal",
-      "sha256": "2110dea5cde66306cfb0ca6c484fde5d6e12c985b128096015231cf1f87e97ba",
+      "sha256": "2a06f332d5e7e6594c159ffe9b5b4397d365d11a5ac6ae6028db08dd45a14cc4",
       "source_of_truth": "git",
       "status": "active",
       "systems": [
@@ -2465,7 +2465,7 @@
       "review_interval_days": 7,
       "reviewed_at": "2026-11-28",
       "sensitivity": "restricted",
-      "sha256": "be75dc4484b10369cf1a2278f83f9756850433cfe876c71e72e118951d19bb93",
+      "sha256": "1b638f5129a333087b238f794bc40dca7ebb0e4c5f5b2044c50ccd58523e2dbd",
       "source_of_truth": "git",
       "status": "draft",
       "systems": [
@@ -3709,8 +3709,8 @@
   ],
   "generated_at": "2026-09-05T02:38:00Z",
   "implementation_baseline": {
-    "branch": "session-c/traffic-seamless-graph-20261128",
-    "commit": "303c5651d14f8bcdbb74b7b3037d2013626c1203"
+    "branch": "session-c/traffic-arrivals-20261128",
+    "commit": "8e1ff9dc8eb617dab19c6fb3d8ff46e89ba41522"
   },
   "owner": "aoe2war-web",
   "repo": "app-prodn",
