@@ -75,7 +75,7 @@ export const PAGE_CHANGE_MANIFEST = [
   {
     href: "/radio",
     label: "Radio WOLO",
-    version: "src-749bb9ec4c811cde2466",
+    version: "src-a5f0f806f6ae104b5a60",
   },
   {
     href: "/workshop",
@@ -95,7 +95,7 @@ export const PAGE_CHANGE_MANIFEST = [
   {
     href: "/traffic",
     label: "Traffic Observatory",
-    version: "src-82a83e7616b0919bf15a",
+    version: "src-7380c12e5502a1f505c4",
   },
   {
     href: "/kingdom-forge",
