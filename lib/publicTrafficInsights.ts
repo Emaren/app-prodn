@@ -15,6 +15,7 @@ export type TrafficBrowserInsights = {
     excludedZeroDurationSessions: number;
   };
   topCountries: Array<{ name: string; uniqueBrowserIds: number | null; smallCohort: boolean; observedBrowserIds: number | null }>;
+  returningBrowserCounts: Array<{ name: string; returningBrowserIds: number | null }> | null;
   topPages: Array<{ path: string; pageViews: number }>;
   averageVisibleSeconds: number | null;
 };
@@ -102,6 +103,34 @@ export function normalizeTrafficBrowserInsights(
     }
     return { name: row.name, uniqueBrowserIds, smallCohort, observedBrowserIds };
   });
+  // Optional additive extension: older Traffic API responses remain valid.
+  // Never render a small cohort (including its complement), unknown country,
+  // duplicate country, mismatched ranking, or an unexpected identifying field.
+  // Invalid optional data cannot hide the original country/page rankings.
+  let returningBrowserCounts: TrafficBrowserInsights["returningBrowserCounts"] = null;
+  if (Array.isArray(value.returning_browser_counts) &&
+      value.returning_browser_counts.length === countries.length &&
+      new Set(countries.map(c => c.name)).size === countries.length) {
+    const candidate: NonNullable<TrafficBrowserInsights["returningBrowserCounts"]> = [];
+    let valid = true;
+    for (const [index, item] of value.returning_browser_counts.entries()) {
+      if (!item || typeof item !== "object" || Array.isArray(item) ||
+          Object.keys(item).length !== 2 ||
+          !Object.hasOwn(item, "name") || !Object.hasOwn(item, "returning_browser_ids")) {
+        valid = false; break;
+      }
+      const country = countries[index];
+      const total = country.observedBrowserIds ?? country.uniqueBrowserIds;
+      const amount: unknown = item.returning_browser_ids;
+      if (item.name !== country.name ||
+          (amount !== null && (typeof amount !== "number" || !Number.isSafeInteger(amount) ||
+           total === null || amount < 5 || total - amount < 5))) {
+        valid = false; break;
+      }
+      candidate.push({ name: country.name, returningBrowserIds: amount as number | null });
+    }
+    if (valid) returningBrowserCounts = candidate;
+  }
   const pages = value.top_pages.map((item) => {
     const row = item as Record<string, unknown>;
     if (typeof row?.path !== "string" || !row.path.startsWith("/") ||
@@ -126,6 +155,7 @@ export function normalizeTrafficBrowserInsights(
     throughDay,
     coverage,
     topCountries: countries,
+    returningBrowserCounts,
     topPages: pages,
     averageVisibleSeconds,
   };

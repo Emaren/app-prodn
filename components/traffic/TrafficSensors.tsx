@@ -160,8 +160,17 @@ function VisitorInsightCard({
                   ) : <span aria-hidden="true" className="shrink-0 text-slate-400">{index + 1}.</span>}
                   <span className="truncate">{row.name}</span>
                 </span>
-                <span className="shrink-0 font-mono text-sky-200 tabular-nums" aria-label={row.smallCohort ? "Exact small-cohort count not yet available" : undefined}>
-                  {row.smallCohort ? "1–4" : compact(row.amount)}
+                <span className="shrink-0 text-right">
+                  <span className="block font-mono text-sky-200 tabular-nums" aria-label={row.smallCohort ? "Exact small-cohort count not yet available" : undefined}>
+                    {row.smallCohort ? "1–4" : compact(row.amount)}
+                  </span>
+                  {title === "TOP FIVE COUNTRIES" && insights?.returningBrowserCounts != null ? (
+                    <span className="block text-[10px] text-slate-400">
+                      {insights.returningBrowserCounts[index]?.returningBrowserIds != null
+                        ? compact(insights.returningBrowserCounts[index].returningBrowserIds) + " returning"
+                        : "Returning —"}
+                    </span>
+                  ) : null}
                 </span>
               </li>
             ))}
@@ -171,6 +180,12 @@ function VisitorInsightCard({
         )}
       </div>
       <p className="relative mt-4 max-w-[48ch] text-[11px] leading-relaxed text-slate-400">{why}</p>
+      {title === "TOP FIVE COUNTRIES" && insights?.returningBrowserCounts != null ? (
+        <p className="relative mt-2 text-[11px] leading-relaxed text-slate-400">
+          Returning: browsers observed in at least two distinct sessions in this country during the same period.
+          A dash means the returning or remaining group is below five; it does not mean zero.
+        </p>
+      ) : null}
       {insights ? (
         <p className="relative mt-2 font-mono text-[10px] text-slate-500">
           {insights.fromDay} – {insights.throughDay}

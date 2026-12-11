@@ -147,3 +147,31 @@ test("rejects unapproved status or invalid public path", () => {
     /Invalid page/,
   );
 });
+
+test("optional returning-browser aggregates preserve old reports and suppress small cohorts", () => {
+  assert.equal(normalizeTrafficBrowserInsights(valid(), "2026-10-21").returningBrowserCounts, null);
+  for (const returning of [5, 10, 15, null]) {
+    const result = normalizeTrafficBrowserInsights({ ...valid(),
+      returning_browser_counts: [{ name: "Canada", returning_browser_ids: returning }],
+    }, "2026-10-21");
+    assert.deepEqual(result.returningBrowserCounts, [{ name: "Canada", returningBrowserIds: returning }]);
+  }
+});
+
+test("invalid optional returning evidence is discarded without hiding valid rankings", () => {
+  for (const rows of [
+    [], null, {}, [{ name: "Canada", returning_browser_ids: 0 }],
+    [{ name: "Canada", returning_browser_ids: 4 }],
+    [{ name: "Canada", returning_browser_ids: 16 }],
+    [{ name: "Canada", returning_browser_ids: 21 }],
+    [{ name: "Canada", returning_browser_ids: "8" }],
+    [{ name: "Canada", returning_browser_ids: 5.5 }],
+    [{ name: "Germany", returning_browser_ids: 8 }],
+    [{ name: "Canada", returning_browser_ids: 8, visitor_id: "synthetic" }],
+    [{ name: "Canada", returning_browser_ids: 8 }, { name: "Canada", returning_browser_ids: 8 }],
+  ]) {
+    const result = normalizeTrafficBrowserInsights({ ...valid(), returning_browser_counts: rows }, "2026-10-21");
+    assert.equal(result.returningBrowserCounts, null);
+    assert.equal(result.topCountries[0].name, "Canada");
+  }
+});
