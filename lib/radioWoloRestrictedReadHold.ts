@@ -47,3 +47,15 @@ export function isAdminRadioListenerReadHold(
     data.analyticsAvailable === false &&
     data.countsVerified === false;
 }
+
+/** Track-bound rating reads and writes require a separately admitted port.
+ * An ignored request or an unavailable port is never a committed rating. */
+export function radioFeedbackHoldPayload() {
+  return {
+    schema: "aoe2war.radio.feedback-hold.v1",
+    status: "HOLD_NONFINANCIAL_RADIO_FEEDBACK_ADMISSION_REQUIRED",
+    detail: "Radio WOLO feedback is currently unavailable.",
+    ok: false,
+    stored: false,
+  } as const;
+}

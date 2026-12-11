@@ -6,6 +6,7 @@ import {
   RADIO_ON_AIR_MEDIA_HOLD_STATUS,
   adminRadioListenerReadHoldPayload,
   radioOnAirMediaReadHoldPayload,
+  radioFeedbackHoldPayload,
   isAdminRadioListenerReadHold,
 } from "../lib/radioWoloRestrictedReadHold.ts";
 
@@ -64,4 +65,22 @@ test("Radio WOLO admin UI stops 15s polling only on exact reader HOLD", () => {
   assert.match(ui, /window\.setInterval\(\(\) => void refresh\(\), 15_000\)/);
   assert.match(ui, /setReaderHold\(false\)/);
   assert.match(ui, /onClick=\{\(\) =>\s*void refresh\(\)/);
+});
+
+test("unadmitted feedback never reports a stored rating or invents a read", () => {
+  const hold = radioFeedbackHoldPayload();
+  assert.equal(hold.ok, false);
+  assert.equal(hold.stored, false);
+  assert.equal("feedback" in hold, false);
+  assert.equal("rating" in hold, false);
+  const route = source("app/api/radio/feedback/route.ts");
+  const get = route.slice(route.indexOf("export async function GET"), route.indexOf("export async function POST"));
+  const post = route.slice(route.indexOf("export async function POST"));
+  assert.match(get, /isNonfinancialPublicReadProfile\(\)[\s\S]*searchParams.has\("expectedAssetPublicId"\)[\s\S]*searchParams.has\("expectedStationStartedAt"\)/);
+  assert.ok(get.indexOf("radioFeedbackHoldPayload()") < get.indexOf("getPrisma()"));
+  assert.match(post, /Object.hasOwn\(payload, "expectedAssetPublicId"\)[\s\S]*Object.hasOwn\(payload, "expectedStationStartedAt"\)/);
+  assert.ok(post.indexOf("readRadioFeedbackIngress(request)") < post.indexOf("radioFeedbackHoldPayload()"));
+  assert.ok(post.indexOf("radioFeedbackHoldPayload()") < post.indexOf("getPrisma()"));
+  assert.match(get, /radioFeedbackHoldPayload\(\)[\s\S]*status: 503/);
+  assert.match(post, /radioFeedbackHoldPayload\(\)[\s\S]*status: 503/);
 });
