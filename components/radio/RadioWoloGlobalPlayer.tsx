@@ -454,6 +454,7 @@ export default function RadioWoloGlobalPlayer() {
     isListening,
     isActuallyPlaying,
     playbackBlocked,
+    playbackError,
 
     liveOffsetMs,
 
@@ -937,6 +938,7 @@ export default function RadioWoloGlobalPlayer() {
           Radio WOLO:
           {" "}
           {signalLabel}
+          {playbackError ? " · " + playbackError : ""}
         </span>
 
         {!isOnAir ? (
@@ -1155,6 +1157,12 @@ export default function RadioWoloGlobalPlayer() {
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
+
+      {playbackError ? (
+        <div role="status" className="px-3 pb-2 text-[10px] text-rose-200">
+          {playbackError}
+        </div>
+      ) : null}
 
       {isOnAir ? (
         <div className="h-px bg-white/[0.04]">

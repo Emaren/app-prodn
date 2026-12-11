@@ -27,6 +27,7 @@ import {
 } from "@/lib/radioWoloVolume";
 import {
   radioWoloRequiresForegroundTeardown,
+  radioWoloPlaybackFailure,
 } from "@/lib/radioWoloPlaybackPolicy";
 
 type ListenerStatus =
@@ -142,6 +143,7 @@ export function useRadioWoloListener() {
 
   const listeningIntentRef =
     useRef(false);
+  const playSequenceRef = useRef(0);
 
   const requestSequenceRef =
     useRef(0);
@@ -186,6 +188,8 @@ export function useRadioWoloListener() {
     playbackBlocked,
     setPlaybackBlocked,
   ] = useState(false);
+
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   const [
     liveOffsetMs,
@@ -325,6 +329,7 @@ export function useRadioWoloListener() {
       // before the app left the foreground.
       ++volumeRampRef.current;
       ++requestSequenceRef.current;
+      ++playSequenceRef.current;
 
       mediaKeyRef.current =
         null;
@@ -335,6 +340,7 @@ export function useRadioWoloListener() {
       setIsListening(false);
       setIsActuallyPlaying(false);
       setPlaybackBlocked(false);
+      setPlaybackError(null);
 
       const audio =
         audioRef.current;
@@ -436,6 +442,10 @@ export function useRadioWoloListener() {
           return false;
         }
 
+        const sequence = ++playSequenceRef.current;
+        const stillCurrent = () => audioRef.current === audio &&
+          listeningIntentRef.current && playSequenceRef.current === sequence;
+
         const shouldFadeIn =
           entranceFadePendingRef
             .current;
@@ -449,6 +459,8 @@ export function useRadioWoloListener() {
 
         try {
           await audio.play();
+          if (!stillCurrent()) return false;
+          setPlaybackError(null);
 
           setPlaybackBlocked(
             false,
@@ -471,7 +483,8 @@ export function useRadioWoloListener() {
           }
 
           return true;
-        } catch {
+        } catch (caught) {
+          if (!stillCurrent()) return false;
           entranceFadePendingRef.current =
             false;
 
@@ -482,10 +495,14 @@ export function useRadioWoloListener() {
             false,
           );
 
-          setPlaybackBlocked(
-            true,
-          );
-
+          setIsActuallyPlaying(false);
+          if (radioWoloPlaybackFailure(caught) === "blocked") {
+            setPlaybackBlocked(true);
+          } else {
+            setPlaybackBlocked(false);
+            mediaKeyRef.current = null;
+            setPlaybackError("Audio unavailable. Press Listen to retry.");
+          }
           return false;
         }
       },
@@ -526,6 +543,7 @@ export function useRadioWoloListener() {
           anchor.mediaKey;
 
         if (mediaChanged) {
+          ++playSequenceRef.current;
           mediaKeyRef.current =
             anchor.mediaKey;
 
@@ -716,6 +734,8 @@ export function useRadioWoloListener() {
             nextAnchor;
 
           if (!nextAnchor) {
+            ++playSequenceRef.current;
+            setPlaybackError(null);
             mediaKeyRef.current =
               null;
 
@@ -836,6 +856,8 @@ export function useRadioWoloListener() {
 
         ++volumeRampRef
           .current;
+        ++playSequenceRef.current;
+        setPlaybackError(null);
 
         entranceFadePendingRef.current =
           true;
@@ -876,6 +898,8 @@ export function useRadioWoloListener() {
 
   const stopListening =
     useCallback(() => {
+      ++playSequenceRef.current;
+      setPlaybackError(null);
       listeningIntentRef.current =
         false;
 
@@ -926,10 +950,24 @@ export function useRadioWoloListener() {
 
     const handlePlay =
       () => {
-        setIsActuallyPlaying(
-          true,
-        );
+        if (audioRef.current !== audio || !listeningIntentRef.current) return;
+        setIsActuallyPlaying(true);
+        setPlaybackError(null);
       };
+
+    const handleMediaError = () => {
+      if (audioRef.current !== audio || !listeningIntentRef.current ||
+          !audio.error || audio.error.code === 1) return;
+      ++playSequenceRef.current;
+      ++volumeRampRef.current;
+      listeningIntentRef.current = false;
+      entranceFadePendingRef.current = false;
+      mediaKeyRef.current = null;
+      setIsListening(false);
+      setIsActuallyPlaying(false);
+      setPlaybackBlocked(false);
+      setPlaybackError("Audio unavailable. Press Listen to retry.");
+    };
 
     const handlePause =
       () => {
@@ -948,9 +986,11 @@ export function useRadioWoloListener() {
       };
 
     audio.addEventListener(
-      "play",
+      "playing",
       handlePlay,
     );
+    audio.addEventListener("waiting", handlePause);
+    audio.addEventListener("error", handleMediaError);
 
     audio.addEventListener(
       "pause",
@@ -1007,9 +1047,12 @@ export function useRadioWoloListener() {
         .current += 1;
 
       audio.removeEventListener(
-        "play",
+        "playing",
         handlePlay,
       );
+      audio.removeEventListener("waiting", handlePause);
+      audio.removeEventListener("error", handleMediaError);
+      ++playSequenceRef.current;
 
       audio.removeEventListener(
         "pause",
@@ -1156,6 +1199,7 @@ export function useRadioWoloListener() {
     isListening,
     isActuallyPlaying,
     playbackBlocked,
+    playbackError,
 
     liveOffsetMs,
     liveElapsedMs,
