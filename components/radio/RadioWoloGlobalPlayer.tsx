@@ -745,6 +745,8 @@ export default function RadioWoloGlobalPlayer() {
         current?.asset
           .mediaUrl ??
         null,
+      stationStartedAt: station?.state === "on_air" ? station.startedAt : null,
+      stationAuthenticated: station?.authenticated ?? null,
       soundEnabled:
         isActuallyPlaying &&
         !playbackBlocked,
@@ -1354,12 +1356,13 @@ export default function RadioWoloGlobalPlayer() {
                             null,
                           )
                         }
+                        disabled={!radioFeedback.ratingReady}
                         onClick={() =>
                           radioFeedback.saveRating(
                             value,
                           )
                         }
-                        className="group/star grid h-7 w-7 cursor-pointer place-items-center rounded-md outline-none transition hover:bg-amber-300/[0.08] focus-visible:ring-1 focus-visible:ring-amber-300/70"
+                        className="group/star grid h-7 w-7 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer place-items-center rounded-md outline-none transition hover:bg-amber-300/[0.08] focus-visible:ring-1 focus-visible:ring-amber-300/70"
                         aria-label={`Rate current Radio WOLO track ${value} out of 10`}
                         title={`${value}/10`}
                       >
@@ -1388,6 +1391,8 @@ export default function RadioWoloGlobalPlayer() {
                   <span className="text-rose-200/60">
                     {radioFeedback.ratingError}
                   </span>
+                ) : !radioFeedback.ratingReady ? (
+                  <span className="text-white/40">Rating unavailable until the track is verified.</span>
                 ) : radioFeedback.rating ? (
                   <span className="text-emerald-200/45">
                     Saved · {radioFeedback.rating}/10
